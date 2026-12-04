@@ -1,5 +1,5 @@
-import axios from 'axios'
 import request from '../utils/request'
+import { downloadFile } from '../utils/download'
 
 // ===== 分类管理 =====
 export function listCategoryTree() { return request.get('/category/tree') }
@@ -32,20 +32,4 @@ export function exportQuestions(params) {
 // 下载导入模板
 export function downloadTemplate() {
     return downloadFile('/question/template', null, '题目导入模板.xlsx')
-}
-
-// 通用文件下载：用原生 axios 请求二进制流，再通过 <a> 标签触发浏览器下载。
-// 不加 export：它是实现细节，不是对外能力。
-async function downloadFile(url, params, filename) {
-    const res = await axios.get('/api' + url, {   // 原生 axios 没有 baseURL，必须自己补 /api
-        params,
-        responseType: 'blob',                       // 让 axios 按二进制处理，否则内容会被破坏
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },  // 原生 axios 没有拦截器代劳
-    })
-    const blob = new Blob([res.data])
-    const link = document.createElement('a')
-    link.href = URL.createObjectURL(blob)
-    link.download = filename
-    link.click()
-    URL.revokeObjectURL(link.href)                // 成对释放，否则 Blob 内存不回收
 }
