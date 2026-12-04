@@ -1,0 +1,10 @@
+# 本地配置样例：复制为 application-local.yml 后填入真实值
+# 命令：copy application-local.yml.example application-local.yml
+# application-local.yml 已被 .gitignore 忽略，不会被提交
+spring:
+  datasource:
+    username: root
+    password: 在此填写本地 MySQL 口令
+
+jwt:
+  secret: 在此填写至少 32 字节的随机字符串

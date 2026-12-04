@@ -43,6 +43,10 @@ dist/
 .env.*
 !.env.example
 
+### 本地配置（保留 .example 样例）###
+application-local.yml
+application-local.yaml
+
 ### 日志与临时文件 ###
 logs/
 *.log
@@ -54,8 +58,11 @@ Thumbs.db
 desktop.ini
 
 ### 课程教材 PDF：付费课程材料，仅本地保留，不推送到公开仓库 ###
-docs/*.pdf
+docs/pdf/*.pdf
 
-### ���������γ̲�����ȡ�ı� ###
+### 课程作业包 docx：课程材料，不入库（已转出 Markdown 见 docs/checklists）###
+docs/*.docx
+
+### 打包产物与课程材料提取文本 ###
 _dist/
-docs/*.txt
+docs/txt/*.txt
