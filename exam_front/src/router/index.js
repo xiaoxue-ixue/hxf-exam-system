@@ -12,6 +12,9 @@ const routes = [
             { path: 'user', name: 'UserList', component: () => import('../views/user/UserList.vue') },
             { path: 'category', name: 'CategoryList', component: () => import('../views/question/CategoryList.vue') },
             { path: 'question', name: 'QuestionList', component: () => import('../views/question/QuestionList.vue') },
+            { path: 'paper', name: 'PaperList', component: () => import('../views/paper/PaperList.vue') },
+            { path: 'exam', name: 'ExamList', component: () => import('../views/exam/ExamList.vue') },
+            { path: 'result', name: 'ResultList', component: () => import('../views/result/ResultList.vue') },
         ],
     },
 ]
