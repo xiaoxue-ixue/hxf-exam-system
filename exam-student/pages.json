@@ -1,0 +1,87 @@
+{
+    "pages": [ //pages 数组中第一项表示应用启动页
+        {
+            "path": "pages/login/login",
+            "style": {
+                "navigationBarTitleText": "登录"
+            }
+        },
+        {
+            "path": "pages/index/index",
+            "style": {
+                "navigationBarTitleText": "首页"
+            }
+        },
+        {
+            "path": "pages/exam/list",
+            "style": {
+                "navigationBarTitleText": "我的考试",
+                "enablePullDownRefresh": true
+            }
+        },
+        {
+            "path": "pages/exam/detail",
+            "style": {
+                "navigationBarTitleText": "考试详情"
+            }
+        },
+        {
+            "path": "pages/exam/answer",
+            "style": {
+                "navigationBarTitleText": "答题"
+            }
+        },
+        {
+            "path": "pages/result/result",
+            "style": {
+                "navigationBarTitleText": "成绩与解析"
+            }
+        },
+        {
+            "path": "pages/mine/profile",
+            "style": {
+                "navigationBarTitleText": "个人信息"
+            }
+        },
+        {
+            "path": "pages/mine/mine",
+            "style": {
+                "navigationBarTitleText": "我的"
+            }
+        }
+    ],
+    "globalStyle": {
+        "navigationBarTextStyle": "white",
+        "navigationBarTitleText": "在线考试系统",
+        "navigationBarBackgroundColor": "#007AFF",
+        "backgroundColor": "#F8F8F8"
+    },
+    //tabBar 里列的页面，必须同时出现在上面的 pages 数组里，否则编译报错
+    "tabBar": {
+        "color": "#7A7E83",
+        "selectedColor": "#007AFF",
+        "borderStyle": "black",
+        "backgroundColor": "#ffffff",
+        "list": [
+            {
+                "pagePath": "pages/index/index",
+                "iconPath": "static/tabbar/home.png",
+                "selectedIconPath": "static/tabbar/home-active.png",
+                "text": "首页"
+            },
+            {
+                "pagePath": "pages/exam/list",
+                "iconPath": "static/tabbar/exam.png",
+                "selectedIconPath": "static/tabbar/exam-active.png",
+                "text": "考试"
+            },
+            {
+                "pagePath": "pages/mine/mine",
+                "iconPath": "static/tabbar/mine.png",
+                "selectedIconPath": "static/tabbar/mine-active.png",
+                "text": "我的"
+            }
+        ]
+    },
+    "uniIdRouter": {}
+}
