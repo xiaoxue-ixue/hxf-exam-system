@@ -1,0 +1,118 @@
+package com.hxf.exambackend01.controller;
+
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.hxf.exambackend01.common.R;
+import com.hxf.exambackend01.dto.ExamQueryDTO;
+import com.hxf.exambackend01.dto.ExamSaveDTO;
+import com.hxf.exambackend01.dto.ExamStudentDTO;
+import com.hxf.exambackend01.service.ExamService;
+import com.hxf.exambackend01.vo.ExamPaperVO;
+import com.hxf.exambackend01.vo.ExamStudentVO;
+import com.hxf.exambackend01.vo.ExamVO;
+import com.hxf.exambackend01.vo.MyExamVO;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+/**
+ * 考试管理接口：11 个（CRUD 5 + 状态流转 2 + 考生分配 4）。
+ */
+@RestController
+@RequestMapping("/exam")
+public class ExamController {
+
+    private final ExamService examService;
+
+    public ExamController(ExamService examService) {
+        this.examService = examService;
+    }
+
+    /** 分页查询考试列表 */
+    @GetMapping("/page")
+    public R<Page<ExamVO>> page(ExamQueryDTO query) {
+        return R.success(examService.page(query));
+    }
+
+    /** 全部学生用户（供分配时选择）；字面量路径优先于 /{id}，不会冲突 */
+    @GetMapping("/students")
+    public R<List<ExamStudentVO>> allStudents() {
+        return R.success(examService.listAllStudents());
+    }
+
+    /** 「我的考试」：当前登录学生被分配的考试（学生端首页 / 考试列表用） */
+    @GetMapping("/my")
+    public R<List<MyExamVO>> myExams() {
+        return R.success(examService.myExams());
+    }
+
+    /**
+     * 开考：返回学生视角的考试与题目（不含答案），并记录开考时刻。
+     *
+     * 首次进入写入 exam_student.start_time；重复进入不会重置，剩余时间接着走。
+     */
+    @PostMapping("/{id}/start")
+    public R<ExamPaperVO> start(@PathVariable Long id) {
+        return R.success(examService.start(id));
+    }
+
+    /** 考试详情 */
+    @GetMapping("/{id}")
+    public R<ExamVO> detail(@PathVariable Long id) {
+        return R.success(examService.detail(id));
+    }
+
+    /** 新增考试 */
+    @PostMapping
+    public R<Void> add(@RequestBody ExamSaveDTO dto) {
+        examService.save(dto);
+        return R.success();
+    }
+
+    /** 编辑考试 */
+    @PutMapping
+    public R<Void> update(@RequestBody ExamSaveDTO dto) {
+        examService.update(dto);
+        return R.success();
+    }
+
+    /** 删除考试（连带清掉考生关联） */
+    @DeleteMapping("/{id}")
+    public R<Void> delete(@PathVariable Long id) {
+        examService.delete(id);
+        return R.success();
+    }
+
+    /** 发布 */
+    @PutMapping("/{id}/publish")
+    public R<Void> publish(@PathVariable Long id) {
+        examService.publish(id);
+        return R.success();
+    }
+
+    /** 撤销发布 */
+    @PutMapping("/{id}/unpublish")
+    public R<Void> unpublish(@PathVariable Long id) {
+        examService.unpublish(id);
+        return R.success();
+    }
+
+    /** 查询某场考试的考生 */
+    @GetMapping("/{id}/students")
+    public R<List<ExamStudentVO>> listStudents(@PathVariable Long id) {
+        return R.success(examService.listStudents(id));
+    }
+
+    /** 全量替换考生 */
+    @PutMapping("/{id}/students")
+    public R<Void> saveStudents(@PathVariable Long id, @RequestBody ExamStudentDTO dto) {
+        examService.saveStudents(id, dto);
+        return R.success();
+    }
+
+    /** 移除单个考生 */
+    @DeleteMapping("/{examId}/students/{studentId}")
+    public R<Void> removeStudent(@PathVariable Long examId, @PathVariable Long studentId) {
+        examService.removeStudent(examId, studentId);
+        return R.success();
+    }
+}
