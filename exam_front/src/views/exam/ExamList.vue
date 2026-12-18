@@ -36,6 +36,12 @@
             <el-tag :type="statusTagMap[row.status]">{{ row.statusName }}</el-tag>
           </template>
         </el-table-column>
+        <el-table-column label="快照" width="90">
+          <template #default="{ row }">
+            <el-tag v-if="row.snapshotCreatedAt" type="success" effect="plain">已冻结</el-tag>
+            <el-tag v-else type="info" effect="plain">未冻结</el-tag>
+          </template>
+        </el-table-column>
         <el-table-column prop="studentCount" label="考生数" width="70" />
         <el-table-column label="操作" width="260">
           <template #default="{ row }">

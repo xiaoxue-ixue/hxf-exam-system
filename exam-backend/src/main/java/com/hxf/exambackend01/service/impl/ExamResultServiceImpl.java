@@ -12,32 +12,31 @@ import com.hxf.exambackend01.dto.GradeDTO;
 import com.hxf.exambackend01.dto.GradeItemDTO;
 import com.hxf.exambackend01.entity.AnswerRecord;
 import com.hxf.exambackend01.entity.Exam;
+import com.hxf.exambackend01.entity.ExamPaperSnapshot;
 import com.hxf.exambackend01.entity.ExamResult;
 import com.hxf.exambackend01.entity.ExamStudent;
-import com.hxf.exambackend01.entity.Paper;
-import com.hxf.exambackend01.entity.PaperQuestion;
-import com.hxf.exambackend01.entity.Question;
 import com.hxf.exambackend01.entity.SysUser;
 import com.hxf.exambackend01.mapper.AnswerRecordMapper;
 import com.hxf.exambackend01.mapper.ExamMapper;
 import com.hxf.exambackend01.mapper.ExamResultMapper;
 import com.hxf.exambackend01.mapper.ExamStudentMapper;
-import com.hxf.exambackend01.mapper.PaperMapper;
-import com.hxf.exambackend01.mapper.PaperQuestionMapper;
-import com.hxf.exambackend01.mapper.QuestionMapper;
 import com.hxf.exambackend01.mapper.SysUserMapper;
 import com.hxf.exambackend01.service.ExamResultService;
+import com.hxf.exambackend01.service.OperationLogService;
+import com.hxf.exambackend01.service.PaperSnapshotService;
 import com.hxf.exambackend01.util.SecurityUtil;
 import com.hxf.exambackend01.vo.AnswerDetailVO;
 import com.hxf.exambackend01.vo.ExamResultExcelDTO;
 import com.hxf.exambackend01.vo.ExamStatisticsVO;
 import com.hxf.exambackend01.vo.MyResultVO;
 import com.hxf.exambackend01.vo.ScoreSegmentVO;
+import com.hxf.exambackend01.vo.SnapshotQuestion;
 import com.hxf.exambackend01.vo.StudentResultVO;
 import com.hxf.exambackend01.vo.WrongQuestionVO;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.io.OutputStream;
 import java.math.BigDecimal;
@@ -73,26 +72,23 @@ public class ExamResultServiceImpl implements ExamResultService {
     private final ExamStudentMapper examStudentMapper;
     private final ExamResultMapper examResultMapper;
     private final AnswerRecordMapper answerRecordMapper;
-    private final PaperMapper paperMapper;
-    private final PaperQuestionMapper paperQuestionMapper;
-    private final QuestionMapper questionMapper;
+    private final PaperSnapshotService paperSnapshotService;
+    private final OperationLogService operationLogService;
     private final SysUserMapper sysUserMapper;
 
     public ExamResultServiceImpl(ExamMapper examMapper,
                                  ExamStudentMapper examStudentMapper,
                                  ExamResultMapper examResultMapper,
                                  AnswerRecordMapper answerRecordMapper,
-                                 PaperMapper paperMapper,
-                                 PaperQuestionMapper paperQuestionMapper,
-                                 QuestionMapper questionMapper,
+                                 PaperSnapshotService paperSnapshotService,
+                                 OperationLogService operationLogService,
                                  SysUserMapper sysUserMapper) {
         this.examMapper = examMapper;
         this.examStudentMapper = examStudentMapper;
         this.examResultMapper = examResultMapper;
         this.answerRecordMapper = answerRecordMapper;
-        this.paperMapper = paperMapper;
-        this.paperQuestionMapper = paperQuestionMapper;
-        this.questionMapper = questionMapper;
+        this.paperSnapshotService = paperSnapshotService;
+        this.operationLogService = operationLogService;
         this.sysUserMapper = sysUserMapper;
     }
 
@@ -137,11 +133,11 @@ public class ExamResultServiceImpl implements ExamResultService {
             throw new BusinessException("考试已结束，无法交卷");
         }
 
-        List<PaperQuestion> paperQuestions = listPaperQuestions(exam.getPaperId());
+        List<SnapshotQuestion> paperQuestions = paperSnapshotService.parseQuestions(
+                paperSnapshotService.getOrCreate(exam));
         if (paperQuestions.isEmpty()) {
             throw new BusinessException("试卷没有题目，请联系教师");
         }
-        Map<Long, Question> questionMap = getQuestionMap(paperQuestions);
         Map<Long, String> answerMap = new HashMap<>();
         if (dto != null && dto.getAnswers() != null) {
             for (AnswerItemDTO item : dto.getAnswers()) {
@@ -154,13 +150,9 @@ public class ExamResultServiceImpl implements ExamResultService {
         int objectiveScore = 0;
         boolean hasSubjective = false;
         List<AnswerRecord> records = new ArrayList<>();
-        for (PaperQuestion paperQuestion : paperQuestions) {
-            Question question = questionMap.get(paperQuestion.getQuestionId());
-            if (question == null) {
-                continue;
-            }
-            Integer type = question.getType();
-            String userAnswer = answerMap.get(question.getId());
+        for (SnapshotQuestion paperQuestion : paperQuestions) {
+            Integer type = paperQuestion.getType();
+            String userAnswer = answerMap.get(paperQuestion.getQuestionId());
             if (userAnswer != null) {
                 userAnswer = userAnswer.trim();
                 if (userAnswer.isEmpty()) {
@@ -170,11 +162,11 @@ public class ExamResultServiceImpl implements ExamResultService {
             AnswerRecord record = new AnswerRecord();
             record.setExamId(examId);
             record.setStudentId(studentId);
-            record.setQuestionId(question.getId());
+            record.setQuestionId(paperQuestion.getQuestionId());
             record.setUserAnswer(userAnswer);
 
             if (QuestionDict.isObjective(type)) {
-                boolean correct = isCorrect(type, userAnswer, question.getAnswer());
+                boolean correct = isCorrect(type, userAnswer, paperQuestion.getAnswer());
                 record.setIsCorrect(correct ? 1 : 0);
                 record.setScore(correct ? nvl(paperQuestion.getScore()) : 0);
                 objectiveScore += record.getScore();
@@ -229,8 +221,8 @@ public class ExamResultServiceImpl implements ExamResultService {
         MyResultVO vo = new MyResultVO();
         vo.setExamId(examId);
         vo.setExamName(exam.getName());
-        Paper paper = paperMapper.selectById(exam.getPaperId());
-        vo.setPaperScore(paper != null ? paper.getTotalScore() : null);
+        ExamPaperSnapshot snapshot = paperSnapshotService.getOrCreate(exam);
+        vo.setPaperScore(snapshot.getTotalScore());
         vo.setPassScore(exam.getPassScore());
         vo.setObjectiveScore(result.getObjectiveScore());
         vo.setSubjectiveScore(result.getSubjectiveScore());
@@ -257,8 +249,7 @@ public class ExamResultServiceImpl implements ExamResultService {
     @Override
     public List<StudentResultVO> results(Long examId) {
         Exam exam = getExamOrThrow(examId);
-        Paper paper = paperMapper.selectById(exam.getPaperId());
-        Integer paperScore = paper != null ? paper.getTotalScore() : null;
+        Integer paperScore = paperSnapshotService.getOrCreate(exam).getTotalScore();
         List<ExamResult> results = examResultMapper.selectList(new LambdaQueryWrapper<ExamResult>()
                 .eq(ExamResult::getExamId, examId)
                 .orderByDesc(ExamResult::getTotalScore));
@@ -317,19 +308,18 @@ public class ExamResultServiceImpl implements ExamResultService {
         if (dto == null || dto.getItems() == null || dto.getItems().isEmpty()) {
             throw new BusinessException("请至少给一道主观题打分");
         }
-        List<PaperQuestion> relations = listPaperQuestions(exam.getPaperId());
-        Map<Long, PaperQuestion> relationMap = relations.stream()
-                .collect(Collectors.toMap(PaperQuestion::getQuestionId, Function.identity(), (a, b) -> a));
-        Map<Long, Question> questionMap = getQuestionMap(relations);
+        List<SnapshotQuestion> snapshotQuestions = paperSnapshotService.parseQuestions(
+                paperSnapshotService.getOrCreate(exam));
+        Map<Long, SnapshotQuestion> questionMap = snapshotQuestions.stream()
+                .collect(Collectors.toMap(SnapshotQuestion::getQuestionId, Function.identity(), (a, b) -> a));
 
         // 先全部校验、再动库：避免一半写入、一半失败
         for (GradeItemDTO item : dto.getItems()) {
             if (item == null || item.getQuestionId() == null) {
                 throw new BusinessException("题目 ID 不能为空");
             }
-            PaperQuestion relation = relationMap.get(item.getQuestionId());
-            Question question = questionMap.get(item.getQuestionId());
-            if (relation == null || question == null) {
+            SnapshotQuestion question = questionMap.get(item.getQuestionId());
+            if (question == null) {
                 throw new BusinessException("题目不属于这张试卷：ID " + item.getQuestionId());
             }
             if (QuestionDict.isObjective(question.getType())) {
@@ -338,11 +328,12 @@ public class ExamResultServiceImpl implements ExamResultService {
             if (item.getScore() == null) {
                 throw new BusinessException("请填写得分");
             }
-            if (item.getScore() < 0 || item.getScore() > nvl(relation.getScore())) {
-                throw new BusinessException("给分必须在 0 ~ " + relation.getScore() + " 之间");
+            if (item.getScore() < 0 || item.getScore() > nvl(question.getScore())) {
+                throw new BusinessException("给分必须在 0 ~ " + nvl(question.getScore()) + " 之间");
             }
         }
 
+        Map<Long, Integer> oldScores = new HashMap<>();
         for (GradeItemDTO item : dto.getItems()) {
             AnswerRecord record = answerRecordMapper.selectOne(new LambdaQueryWrapper<AnswerRecord>()
                     .eq(AnswerRecord::getExamId, examId)
@@ -352,6 +343,7 @@ public class ExamResultServiceImpl implements ExamResultService {
             if (record == null) {
                 throw new BusinessException("找不到该题的答卷记录");
             }
+            oldScores.put(item.getQuestionId(), record.getScore());
             record.setScore(item.getScore());
             answerRecordMapper.updateById(record);
         }
@@ -363,7 +355,7 @@ public class ExamResultServiceImpl implements ExamResultService {
         int subjectiveScore = 0;
         int pending = 0;
         for (AnswerRecord record : records) {
-            Question question = questionMap.get(record.getQuestionId());
+            SnapshotQuestion question = questionMap.get(record.getQuestionId());
             if (question == null || QuestionDict.isObjective(question.getType())) {
                 continue;
             }
@@ -373,10 +365,29 @@ public class ExamResultServiceImpl implements ExamResultService {
                 subjectiveScore += record.getScore();
             }
         }
+        int oldSubjective = nvl(result.getSubjectiveScore());
+        int oldTotal = nvl(result.getTotalScore());
         result.setSubjectiveScore(subjectiveScore);
         result.setTotalScore(nvl(result.getObjectiveScore()) + subjectiveScore);
         result.setStatus(pending == 0 ? 1 : 0);
         examResultMapper.updateById(result);
+
+        SysUser student = sysUserMapper.selectById(studentId);
+        String studentText = student == null ? ("#" + studentId)
+                : (StringUtils.hasText(student.getRealName())
+                        ? student.getRealName() + "(" + student.getUsername() + ")"
+                        : student.getUsername());
+        List<String> changes = new ArrayList<>();
+        for (GradeItemDTO item : dto.getItems()) {
+            SnapshotQuestion question = questionMap.get(item.getQuestionId());
+            changes.add("第" + question.getSeq() + "题 "
+                    + scoreText(oldScores.get(item.getQuestionId())) + "→" + item.getScore());
+        }
+        String detail = "考试「" + exam.getName() + "」；" + String.join("；", changes)
+                + "；主观题 " + oldSubjective + "→" + subjectiveScore
+                + "；总分 " + oldTotal + "→" + nvl(result.getTotalScore());
+        operationLogService.record("成绩管理", "阅卷打分",
+                "考试#" + examId + " 学生#" + studentId + " " + studentText, detail);
     }
 
     // ================= 统计与导出 =================
@@ -384,8 +395,7 @@ public class ExamResultServiceImpl implements ExamResultService {
     @Override
     public ExamStatisticsVO statistics(Long examId) {
         Exam exam = getExamOrThrow(examId);
-        Paper paper = paperMapper.selectById(exam.getPaperId());
-        int paperScore = paper != null && paper.getTotalScore() != null ? paper.getTotalScore() : 100;
+        int paperScore = paperSnapshotService.getOrCreate(exam).getTotalScore();
 
         List<ExamResult> results = examResultMapper.selectList(new LambdaQueryWrapper<ExamResult>()
                 .eq(ExamResult::getExamId, examId));
@@ -503,40 +513,21 @@ public class ExamResultServiceImpl implements ExamResultService {
         return personal.isBefore(exam.getEndTime()) ? personal : exam.getEndTime();
     }
 
-    private List<PaperQuestion> listPaperQuestions(Long paperId) {
-        return paperQuestionMapper.selectList(new LambdaQueryWrapper<PaperQuestion>()
-                .eq(PaperQuestion::getPaperId, paperId)
-                .orderByAsc(PaperQuestion::getSeq));
-    }
-
-    private Map<Long, Question> getQuestionMap(List<PaperQuestion> relations) {
-        if (relations.isEmpty()) {
-            return Collections.emptyMap();
-        }
-        List<Long> ids = relations.stream().map(PaperQuestion::getQuestionId).collect(Collectors.toList());
-        return questionMapper.selectBatchIds(ids).stream()
-                .collect(Collectors.toMap(Question::getId, Function.identity(), (a, b) -> a));
-    }
-
     /** 逐题明细：教师与学生共用，是否可见参考答案由调用方校验 */
     private List<AnswerDetailVO> buildDetails(Exam exam, Long studentId) {
-        List<PaperQuestion> relations = listPaperQuestions(exam.getPaperId());
-        Map<Long, Question> questionMap = getQuestionMap(relations);
+        List<SnapshotQuestion> questions = paperSnapshotService.parseQuestions(
+                paperSnapshotService.getOrCreate(exam));
         Map<Long, AnswerRecord> recordMap = answerRecordMapper.selectList(new LambdaQueryWrapper<AnswerRecord>()
                         .eq(AnswerRecord::getExamId, exam.getId())
                         .eq(AnswerRecord::getStudentId, studentId))
                 .stream().collect(Collectors.toMap(AnswerRecord::getQuestionId, Function.identity(), (a, b) -> a));
 
         List<AnswerDetailVO> list = new ArrayList<>();
-        for (PaperQuestion relation : relations) {
-            Question question = questionMap.get(relation.getQuestionId());
-            if (question == null) {
-                continue;
-            }
-            AnswerRecord record = recordMap.get(question.getId());
+        for (SnapshotQuestion question : questions) {
+            AnswerRecord record = recordMap.get(question.getQuestionId());
             AnswerDetailVO vo = new AnswerDetailVO();
-            vo.setQuestionId(question.getId());
-            vo.setSeq(relation.getSeq());
+            vo.setQuestionId(question.getQuestionId());
+            vo.setSeq(question.getSeq());
             vo.setType(question.getType());
             vo.setTypeName(QuestionDict.typeName(question.getType()));
             vo.setStem(question.getContent());
@@ -544,7 +535,7 @@ public class ExamResultServiceImpl implements ExamResultService {
             vo.setStudentAnswer(record != null ? record.getUserAnswer() : null);
             vo.setCorrectAnswer(question.getAnswer());
             vo.setAnalysis(question.getAnalysis());
-            vo.setMaxScore(relation.getScore());
+            vo.setMaxScore(question.getScore());
             vo.setScore(record != null ? record.getScore() : null);
             vo.setIsCorrect(record != null ? record.getIsCorrect() : null);
             vo.setObjective(QuestionDict.isObjective(question.getType()));
@@ -557,8 +548,8 @@ public class ExamResultServiceImpl implements ExamResultService {
         if (submittedCount == 0) {
             return Collections.emptyList();
         }
-        List<PaperQuestion> relations = listPaperQuestions(exam.getPaperId());
-        Map<Long, Question> questionMap = getQuestionMap(relations);
+        List<SnapshotQuestion> questions = paperSnapshotService.parseQuestions(
+                paperSnapshotService.getOrCreate(exam));
         Map<Long, Integer> wrongMap = new HashMap<>();
         List<AnswerRecord> records = answerRecordMapper.selectList(new LambdaQueryWrapper<AnswerRecord>()
                 .eq(AnswerRecord::getExamId, exam.getId()));
@@ -568,18 +559,17 @@ public class ExamResultServiceImpl implements ExamResultService {
             }
         }
         List<WrongQuestionVO> list = new ArrayList<>();
-        for (PaperQuestion relation : relations) {
-            Question question = questionMap.get(relation.getQuestionId());
-            if (question == null || !QuestionDict.isObjective(question.getType())) {
+        for (SnapshotQuestion question : questions) {
+            if (!QuestionDict.isObjective(question.getType())) {
                 continue;
             }
-            int wrong = wrongMap.getOrDefault(question.getId(), 0);
+            int wrong = wrongMap.getOrDefault(question.getQuestionId(), 0);
             if (wrong == 0) {
                 continue;
             }
             WrongQuestionVO vo = new WrongQuestionVO();
-            vo.setQuestionId(question.getId());
-            vo.setSeq(relation.getSeq());
+            vo.setQuestionId(question.getQuestionId());
+            vo.setSeq(question.getSeq());
             vo.setType(question.getType());
             vo.setTypeName(QuestionDict.typeName(question.getType()));
             vo.setStem(question.getContent());
@@ -676,6 +666,10 @@ public class ExamResultServiceImpl implements ExamResultService {
 
     private int nvl(Integer value) {
         return value == null ? 0 : value;
+    }
+
+    private String scoreText(Integer score) {
+        return score == null ? "未阅" : String.valueOf(score);
     }
 
     /** 从 SecurityUtil 取当前登录用户名，再查库拿 userId */

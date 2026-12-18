@@ -1,6 +1,7 @@
 package com.hxf.exambackend01.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.hxf.exambackend01.common.AuditLog;
 import com.hxf.exambackend01.common.R;
 import com.hxf.exambackend01.dto.QuestionQueryDTO;
 import com.hxf.exambackend01.dto.QuestionSaveDTO;
@@ -47,6 +48,7 @@ public class QuestionController {
 
     /** 新增 */
     @PostMapping
+    @AuditLog(module = "题库管理", action = "新增题目")
     public R<Void> add(@RequestBody QuestionSaveDTO dto) {
         questionService.save(dto);
         return R.success();
@@ -54,6 +56,7 @@ public class QuestionController {
 
     /** 编辑 */
     @PutMapping
+    @AuditLog(module = "题库管理", action = "编辑题目")
     public R<Void> update(@RequestBody QuestionSaveDTO dto) {
         questionService.update(dto);
         return R.success();
@@ -62,6 +65,7 @@ public class QuestionController {
     /** 删除（逻辑删除） */
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
+    @AuditLog(module = "题库管理", action = "删除题目")
     public R<Void> delete(@PathVariable Long id) {
         questionService.delete(id);
         return R.success();
@@ -69,6 +73,7 @@ public class QuestionController {
 
     /** 批量导入：接收 Excel 文件，返回逐行导入结果 */
     @PostMapping("/import")
+    @AuditLog(module = "题库管理", action = "批量导入题目")
     public R<QuestionImportResultVO> importExcel(@RequestParam("file") MultipartFile file) {
         return R.success(questionService.importExcel(file));
     }

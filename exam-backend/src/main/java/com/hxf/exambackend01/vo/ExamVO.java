@@ -27,4 +27,6 @@ public class ExamVO {
     private Long creatorId;
     private String creatorName;
     private LocalDateTime createdAt;
+    /** 试卷快照冻结时间；为空表示尚未发布/尚未冻结 */
+    private LocalDateTime snapshotCreatedAt;
 }

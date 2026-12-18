@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { ElMessage } from 'element-plus'
 import { currentRole, isPcRole, landingPath } from '../utils/permission.js'
 
 const routes = [
@@ -71,6 +72,16 @@ const routes = [
                     roles: ['ADMIN', 'TEACHER'],
                 },
             },
+            {
+                path: 'log',
+                name: 'OperationLog',
+                component: () => import('../views/log/OperationLogList.vue'),
+                meta: {
+                    title: '操作日志',
+                    description: '查看关键管理动作与阅卷分值变化，做到操作留痕、可追溯。',
+                    roles: ['ADMIN'],
+                },
+            },
         ],
     },
 ]
@@ -95,6 +106,7 @@ router.beforeEach((to, from, next) => {
     }
     const allowed = to.meta?.roles
     if (allowed && !allowed.includes(role)) {
+        ElMessage.warning('当前账号无权访问该页面')
         next(landingPath())
         return
     }

@@ -1,6 +1,7 @@
 package com.hxf.exambackend01.controller;
 
 import com.hxf.exambackend01.common.R;
+import com.hxf.exambackend01.common.AuditLog;
 import com.hxf.exambackend01.entity.QuestionCategory;
 import com.hxf.exambackend01.service.QuestionCategoryService;
 import com.hxf.exambackend01.vo.CategoryVO;
@@ -34,6 +35,7 @@ public class QuestionCategoryController {
 
     /** 新增分类 */
     @PostMapping
+    @AuditLog(module = "题库分类", action = "新增分类")
     public R<Void> add(@RequestBody QuestionCategory category) {
         categoryService.save(category);
         return R.success();
@@ -41,6 +43,7 @@ public class QuestionCategoryController {
 
     /** 编辑分类 */
     @PutMapping
+    @AuditLog(module = "题库分类", action = "编辑分类")
     public R<Void> update(@RequestBody QuestionCategory category) {
         categoryService.update(category);
         return R.success();
@@ -49,6 +52,7 @@ public class QuestionCategoryController {
     /** 删除分类（物理删除） */
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
+    @AuditLog(module = "题库分类", action = "删除分类")
     public R<Void> delete(@PathVariable Long id) {
         categoryService.delete(id);
         return R.success();

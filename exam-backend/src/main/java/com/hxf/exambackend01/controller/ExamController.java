@@ -1,6 +1,7 @@
 package com.hxf.exambackend01.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.hxf.exambackend01.common.AuditLog;
 import com.hxf.exambackend01.common.R;
 import com.hxf.exambackend01.dto.ExamQueryDTO;
 import com.hxf.exambackend01.dto.ExamSaveDTO;
@@ -73,6 +74,7 @@ public class ExamController {
     /** 新增考试 */
     @PostMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
+    @AuditLog(module = "考试管理", action = "新增考试")
     public R<Void> add(@RequestBody ExamSaveDTO dto) {
         examService.save(dto);
         return R.success();
@@ -81,6 +83,7 @@ public class ExamController {
     /** 编辑考试 */
     @PutMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
+    @AuditLog(module = "考试管理", action = "编辑考试")
     public R<Void> update(@RequestBody ExamSaveDTO dto) {
         examService.update(dto);
         return R.success();
@@ -89,6 +92,7 @@ public class ExamController {
     /** 删除考试（连带清掉考生关联） */
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
+    @AuditLog(module = "考试管理", action = "删除考试")
     public R<Void> delete(@PathVariable Long id) {
         examService.delete(id);
         return R.success();
@@ -97,6 +101,7 @@ public class ExamController {
     /** 发布 */
     @PutMapping("/{id}/publish")
     @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
+    @AuditLog(module = "考试管理", action = "发布考试")
     public R<Void> publish(@PathVariable Long id) {
         examService.publish(id);
         return R.success();
@@ -105,6 +110,7 @@ public class ExamController {
     /** 撤销发布 */
     @PutMapping("/{id}/unpublish")
     @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
+    @AuditLog(module = "考试管理", action = "撤销发布")
     public R<Void> unpublish(@PathVariable Long id) {
         examService.unpublish(id);
         return R.success();
@@ -120,6 +126,7 @@ public class ExamController {
     /** 全量替换考生 */
     @PutMapping("/{id}/students")
     @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
+    @AuditLog(module = "考试管理", action = "分配考生")
     public R<Void> saveStudents(@PathVariable Long id, @RequestBody ExamStudentDTO dto) {
         examService.saveStudents(id, dto);
         return R.success();
@@ -128,6 +135,7 @@ public class ExamController {
     /** 移除单个考生 */
     @DeleteMapping("/{examId}/students/{studentId}")
     @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
+    @AuditLog(module = "考试管理", action = "移除考生")
     public R<Void> removeStudent(@PathVariable Long examId, @PathVariable Long studentId) {
         examService.removeStudent(examId, studentId);
         return R.success();

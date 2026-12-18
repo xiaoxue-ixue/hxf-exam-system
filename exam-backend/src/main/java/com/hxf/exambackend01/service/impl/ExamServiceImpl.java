@@ -8,28 +8,27 @@ import com.hxf.exambackend01.dto.ExamQueryDTO;
 import com.hxf.exambackend01.dto.ExamSaveDTO;
 import com.hxf.exambackend01.dto.ExamStudentDTO;
 import com.hxf.exambackend01.entity.Exam;
+import com.hxf.exambackend01.entity.ExamPaperSnapshot;
 import com.hxf.exambackend01.entity.ExamResult;
 import com.hxf.exambackend01.entity.ExamStudent;
 import com.hxf.exambackend01.entity.Paper;
-import com.hxf.exambackend01.entity.PaperQuestion;
-import com.hxf.exambackend01.entity.Question;
 import com.hxf.exambackend01.entity.SysUser;
 import com.hxf.exambackend01.entity.SysUserRole;
 import com.hxf.exambackend01.mapper.ExamMapper;
 import com.hxf.exambackend01.mapper.ExamResultMapper;
 import com.hxf.exambackend01.mapper.ExamStudentMapper;
 import com.hxf.exambackend01.mapper.PaperMapper;
-import com.hxf.exambackend01.mapper.PaperQuestionMapper;
-import com.hxf.exambackend01.mapper.QuestionMapper;
 import com.hxf.exambackend01.mapper.SysUserMapper;
 import com.hxf.exambackend01.mapper.SysUserRoleMapper;
 import com.hxf.exambackend01.service.ExamService;
+import com.hxf.exambackend01.service.PaperSnapshotService;
 import com.hxf.exambackend01.util.SecurityUtil;
 import com.hxf.exambackend01.vo.ExamPaperVO;
 import com.hxf.exambackend01.vo.ExamQuestionVO;
 import com.hxf.exambackend01.vo.ExamStudentVO;
 import com.hxf.exambackend01.vo.ExamVO;
 import com.hxf.exambackend01.vo.MyExamVO;
+import com.hxf.exambackend01.vo.SnapshotQuestion;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -58,8 +57,7 @@ public class ExamServiceImpl implements ExamService {
     private final ExamStudentMapper examStudentMapper;
     private final ExamResultMapper examResultMapper;
     private final PaperMapper paperMapper;
-    private final QuestionMapper questionMapper;
-    private final PaperQuestionMapper paperQuestionMapper;
+    private final PaperSnapshotService paperSnapshotService;
     private final SysUserMapper sysUserMapper;
     private final SysUserRoleMapper sysUserRoleMapper;
 
@@ -67,16 +65,14 @@ public class ExamServiceImpl implements ExamService {
                            ExamStudentMapper examStudentMapper,
                            ExamResultMapper examResultMapper,
                            PaperMapper paperMapper,
-                           QuestionMapper questionMapper,
-                           PaperQuestionMapper paperQuestionMapper,
+                           PaperSnapshotService paperSnapshotService,
                            SysUserMapper sysUserMapper,
                            SysUserRoleMapper sysUserRoleMapper) {
         this.examMapper = examMapper;
         this.examStudentMapper = examStudentMapper;
         this.examResultMapper = examResultMapper;
         this.paperMapper = paperMapper;
-        this.questionMapper = questionMapper;
-        this.paperQuestionMapper = paperQuestionMapper;
+        this.paperSnapshotService = paperSnapshotService;
         this.sysUserMapper = sysUserMapper;
         this.sysUserRoleMapper = sysUserRoleMapper;
     }
@@ -91,14 +87,16 @@ public class ExamServiceImpl implements ExamService {
                 .orderByDesc(Exam::getId);
         Page<Exam> ePage = examMapper.selectPage(page, wrapper);
 
-        // 三个 Map 消 N+1：试卷名、创建人名、考生数各一次查询
+        // 四个 Map 消 N+1：试卷名、创建人名、考生数、快照时间各一次查询
         Map<Long, String> paperNameMap = getPaperNameMap();
         Map<Long, String> userNameMap = getUserNameMap();
         Map<Long, Long> studentCountMap = getStudentCountMap();
+        Map<Long, LocalDateTime> snapshotTimeMap = paperSnapshotService.snapshotTimes(
+                ePage.getRecords().stream().map(Exam::getId).collect(Collectors.toList()));
 
         Page<ExamVO> voPage = new Page<>(ePage.getCurrent(), ePage.getSize(), ePage.getTotal());
         voPage.setRecords(ePage.getRecords().stream()
-                .map(e -> toVO(e, paperNameMap, userNameMap, studentCountMap))
+                .map(e -> toVO(e, paperNameMap, userNameMap, studentCountMap, snapshotTimeMap))
                 .collect(Collectors.toList()));
         return voPage;
     }
@@ -109,7 +107,8 @@ public class ExamServiceImpl implements ExamService {
         if (exam == null) {
             throw new BusinessException("考试不存在");
         }
-        return toVO(exam, getPaperNameMap(), getUserNameMap(), getStudentCountMap());
+        return toVO(exam, getPaperNameMap(), getUserNameMap(), getStudentCountMap(),
+                paperSnapshotService.snapshotTimes(List.of(id)));
     }
 
     // ================= 写操作 =================
@@ -142,6 +141,10 @@ public class ExamServiceImpl implements ExamService {
             throw new BusinessException("考试不存在");
         }
         validate(dto);
+        if (exam.getStatus() != null && exam.getStatus() == 1
+                && !Objects.equals(exam.getPaperId(), dto.getPaperId())) {
+            throw new BusinessException("考试已发布，不能更换试卷，请先撤销发布");
+        }
         // 逐字段覆盖：status、creatorId 保持原值（DTO 里根本没有这两个字段）
         exam.setName(dto.getName().trim());
         exam.setPaperId(dto.getPaperId());
@@ -163,11 +166,13 @@ public class ExamServiceImpl implements ExamService {
         // 两处写库 → 必须加事务（本周实测漏过一次）
         examStudentMapper.delete(new LambdaQueryWrapper<ExamStudent>()
                 .eq(ExamStudent::getExamId, id));
+        paperSnapshotService.deleteByExamId(id);
     }
 
     // ================= 状态流转 =================
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void publish(Long id) {
         Exam exam = examMapper.selectById(id);
         if (exam == null) {
@@ -184,6 +189,8 @@ public class ExamServiceImpl implements ExamService {
         }
         exam.setStatus(1);
         examMapper.updateById(exam);
+        // 发布时冻结试卷内容，之后教师改题、改分、删题都不影响这场考试
+        paperSnapshotService.createOrRefresh(exam);
     }
 
     @Override
@@ -310,11 +317,6 @@ public class ExamServiceImpl implements ExamService {
         if (exams.isEmpty()) {
             return Collections.emptyList();
         }
-        // 第三步：一次性取试卷与题目数，避免逐条查库
-        Set<Long> paperIds = exams.stream().map(Exam::getPaperId).collect(Collectors.toSet());
-        Map<Long, Paper> paperMap = paperMapper.selectBatchIds(paperIds).stream()
-                .collect(Collectors.toMap(Paper::getId, p -> p));
-        Map<Long, Long> countMap = getPaperQuestionCountMap();
         // 一次查出"我交过卷的考试"，避免逐场查库
         Map<Long, ExamResult> resultMap = examResultMapper.selectList(
                         new LambdaQueryWrapper<ExamResult>().eq(ExamResult::getStudentId, studentId))
@@ -322,7 +324,8 @@ public class ExamServiceImpl implements ExamService {
         LocalDateTime now = LocalDateTime.now();
         List<MyExamVO> result = new ArrayList<>();
         for (Exam exam : exams) {
-            result.add(toMyExamVO(exam, paperMap.get(exam.getPaperId()), countMap, resultMap.get(exam.getId()), now));
+            result.add(toMyExamVO(exam, paperSnapshotService.getOrCreate(exam),
+                    resultMap.get(exam.getId()), now));
         }
         return result;
     }
@@ -373,20 +376,14 @@ public class ExamServiceImpl implements ExamService {
         }
         LocalDateTime startTime = relation.getStartTime() == null ? now : relation.getStartTime();
         LocalDateTime deadline = calcDeadline(exam, startTime);
-        Paper paper = paperMapper.selectById(exam.getPaperId());
-        if (paper == null) {
-            throw new BusinessException("试卷不存在，请联系教师");
-        }
-        List<PaperQuestion> paperQuestions = paperQuestionMapper.selectList(
-                new LambdaQueryWrapper<PaperQuestion>()
-                        .eq(PaperQuestion::getPaperId, paper.getId())
-                        .orderByAsc(PaperQuestion::getSeq));
-        List<ExamQuestionVO> questions = buildQuestions(paperQuestions);
+        ExamPaperSnapshot snapshot = paperSnapshotService.getOrCreate(exam);
+        List<SnapshotQuestion> snapshotQuestions = paperSnapshotService.parseQuestions(snapshot);
+        List<ExamQuestionVO> questions = buildQuestions(snapshotQuestions);
         ExamPaperVO vo = new ExamPaperVO();
         vo.setExamId(exam.getId());
         vo.setExamName(exam.getName());
         vo.setDuration(exam.getDuration());
-        vo.setTotalScore(paper.getTotalScore());
+        vo.setTotalScore(snapshot.getTotalScore());
         vo.setPassScore(exam.getPassScore());
         vo.setStartTime(exam.getStartTime());
         vo.setEndTime(exam.getEndTime());
@@ -408,18 +405,18 @@ public class ExamServiceImpl implements ExamService {
     }
 
     /** 学生视角的列表项：五种状态由「是否交卷 + 当前时间」共同决定 */
-    private MyExamVO toMyExamVO(Exam exam, Paper paper, Map<Long, Long> countMap,
+    private MyExamVO toMyExamVO(Exam exam, ExamPaperSnapshot snapshot,
                                 ExamResult examResult, LocalDateTime now) {
         MyExamVO vo = new MyExamVO();
         vo.setId(exam.getId());
         vo.setName(exam.getName());
-        vo.setPaperName(paper != null ? paper.getName() : "");
+        vo.setPaperName(snapshot.getPaperName());
         vo.setStartTime(exam.getStartTime());
         vo.setEndTime(exam.getEndTime());
         vo.setDuration(exam.getDuration());
         vo.setPassScore(exam.getPassScore());
-        vo.setTotalScore(paper != null ? paper.getTotalScore() : null);
-        vo.setQuestionCount(countMap.getOrDefault(exam.getPaperId(), 0L).intValue());
+        vo.setTotalScore(snapshot.getTotalScore());
+        vo.setQuestionCount(snapshot.getQuestionCount());
         boolean submitted = examResult != null;
         vo.setSubmitted(submitted);
         vo.setMyScore(examResult != null ? examResult.getTotalScore() : null);
@@ -457,34 +454,20 @@ public class ExamServiceImpl implements ExamService {
         return vo;
     }
 
-    /** 每份试卷的题目数（查全量 + 内存分组，与第 8、9 周的同类实现一致） */
-    private Map<Long, Long> getPaperQuestionCountMap() {
-        return paperQuestionMapper.selectList(null).stream()
-                .collect(Collectors.groupingBy(PaperQuestion::getPaperId, Collectors.counting()));
-    }
-
-    /** 把试卷的关联记录转成"学生视角"的题目：只取答题需要的字段，不带 answer 与 analysis */
-    private List<ExamQuestionVO> buildQuestions(List<PaperQuestion> relations) {
-        if (relations.isEmpty()) {
+    /** 把快照题目转成"学生视角"的题目：只取答题需要的字段，不带 answer 与 analysis */
+    private List<ExamQuestionVO> buildQuestions(List<SnapshotQuestion> questions) {
+        if (questions.isEmpty()) {
             return Collections.emptyList();
         }
-        List<Long> questionIds = relations.stream()
-                .map(PaperQuestion::getQuestionId).collect(Collectors.toList());
-        Map<Long, Question> questionMap = questionMapper.selectBatchIds(questionIds).stream()
-                .collect(Collectors.toMap(Question::getId, q -> q));
         List<ExamQuestionVO> list = new ArrayList<>();
-        for (PaperQuestion relation : relations) {
-            Question q = questionMap.get(relation.getQuestionId());
-            if (q == null) {
-                continue;
-            }
+        for (SnapshotQuestion q : questions) {
             ExamQuestionVO vo = new ExamQuestionVO();
-            vo.setQuestionId(q.getId());
-            vo.setSeq(relation.getSeq());
+            vo.setQuestionId(q.getQuestionId());
+            vo.setSeq(q.getSeq());
             vo.setType(q.getType());
             vo.setStem(q.getContent());
             vo.setOptions(q.getOptions());
-            vo.setScore(relation.getScore());
+            vo.setScore(q.getScore());
             list.add(vo);
         }
         return list;
@@ -581,7 +564,8 @@ public class ExamServiceImpl implements ExamService {
     }
 
     private ExamVO toVO(Exam e, Map<Long, String> paperNameMap,
-                        Map<Long, String> userNameMap, Map<Long, Long> studentCountMap) {
+                        Map<Long, String> userNameMap, Map<Long, Long> studentCountMap,
+                        Map<Long, LocalDateTime> snapshotTimeMap) {
         ExamVO vo = new ExamVO();
         vo.setId(e.getId());
         vo.setPaperId(e.getPaperId());
@@ -598,6 +582,7 @@ public class ExamServiceImpl implements ExamService {
         vo.setCreatorId(e.getCreatorId());
         vo.setCreatorName(userNameMap.getOrDefault(e.getCreatorId(), ""));
         vo.setCreatedAt(e.getCreatedAt());
+        vo.setSnapshotCreatedAt(snapshotTimeMap.get(e.getId()));
         return vo;
     }
 

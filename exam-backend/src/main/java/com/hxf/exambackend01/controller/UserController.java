@@ -1,6 +1,7 @@
 package com.hxf.exambackend01.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.hxf.exambackend01.common.AuditLog;
 import com.hxf.exambackend01.common.R;
 import com.hxf.exambackend01.dto.UserQueryDTO;
 import com.hxf.exambackend01.dto.UserSaveDTO;
@@ -43,6 +44,7 @@ public class UserController {
 
     /** 新增用户 */
     @PostMapping
+    @AuditLog(module = "用户管理", action = "新增用户")
     public R<Void> add(@RequestBody UserSaveDTO dto) {
         userService.save(dto);
         return R.success();
@@ -50,6 +52,7 @@ public class UserController {
 
     /** 编辑用户 */
     @PutMapping
+    @AuditLog(module = "用户管理", action = "编辑用户")
     public R<Void> update(@RequestBody UserSaveDTO dto) {
         userService.update(dto);
         return R.success();
@@ -57,6 +60,7 @@ public class UserController {
 
     /** 删除用户（逻辑删除） */
     @DeleteMapping("/{id}")
+    @AuditLog(module = "用户管理", action = "删除用户")
     public R<Void> delete(@PathVariable Long id) {
         userService.delete(id);
         return R.success();
@@ -64,6 +68,7 @@ public class UserController {
 
     /** 启用 / 禁用 */
     @PutMapping("/{id}/status/{status}")
+    @AuditLog(module = "用户管理", action = "启用/禁用用户")
     public R<Void> changeStatus(@PathVariable Long id, @PathVariable Integer status) {
         userService.changeStatus(id, status);
         return R.success();
@@ -71,6 +76,7 @@ public class UserController {
 
     /** 重置密码 */
     @PutMapping("/{id}/reset-password")
+    @AuditLog(module = "用户管理", action = "重置密码")
     public R<Void> resetPassword(@PathVariable Long id) {
         userService.resetPassword(id);
         return R.success();

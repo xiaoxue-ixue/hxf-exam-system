@@ -1,6 +1,7 @@
 package com.hxf.exambackend01.controller;
 
 import com.hxf.exambackend01.common.R;
+import com.hxf.exambackend01.common.AuditLog;
 import com.hxf.exambackend01.dto.PasswordChangeDTO;
 import com.hxf.exambackend01.dto.ProfileUpdateDTO;
 import com.hxf.exambackend01.service.ProfileService;
@@ -24,11 +25,13 @@ public class ProfileController {
     }
 
     @PutMapping
+    @AuditLog(module = "个人信息", action = "修改个人信息")
     public R<ProfileVO> update(@RequestBody ProfileUpdateDTO dto) {
         return R.success(profileService.update(dto));
     }
 
     @PutMapping("/password")
+    @AuditLog(module = "个人信息", action = "修改密码")
     public R<Void> changePassword(@RequestBody PasswordChangeDTO dto) {
         profileService.changePassword(dto);
         return R.success();

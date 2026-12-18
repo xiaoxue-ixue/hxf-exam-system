@@ -132,7 +132,8 @@
       <div class="dialog-tip">客观题（单选、多选、判断）由系统自动判分，不能手工给分；只需给填空题、简答题打分。</div>
       <template #footer>
         <el-button @click="gradeVisible = false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="submitGrade">提交阅卷</el-button>
+        <el-button type="primary" :loading="saving" @click="submitGrade()">提交阅卷</el-button>
+        <el-button :loading="saving" @click="submitGrade(true)">保存并批下一份</el-button>
       </template>
     </el-dialog>
   </div>
@@ -270,7 +271,7 @@ async function openGrade(row) {
   gradeVisible.value = true
 }
 
-async function submitGrade() {
+async function submitGrade(goNext = false) {
   const items = details.value
       .filter((item) => !item.objective && gradeScores[item.questionId] !== undefined
           && gradeScores[item.questionId] !== null)
@@ -282,9 +283,18 @@ async function submitGrade() {
   saving.value = true
   try {
     await gradeAnswers(examId.value, gradeStudent.value.studentId, { items })
-    ElMessage.success('阅卷已保存')
+    const currentStudentId = gradeStudent.value.studentId
+    ElMessage.success(goNext ? '已保存，继续批阅下一份' : '阅卷已保存')
     gradeVisible.value = false
     await loadAll()
+    if (goNext) {
+      const next = rows.value.find((row) => row.pendingCount > 0 && row.studentId !== currentStudentId)
+      if (next) {
+        await openGrade(next)
+      } else {
+        ElMessage.info('本场已没有下一份待阅卷')
+      }
+    }
   } finally {
     saving.value = false
   }

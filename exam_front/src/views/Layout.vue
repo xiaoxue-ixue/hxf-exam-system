@@ -123,6 +123,7 @@ import {
   Collection,
   DataAnalysis,
   Document,
+  DocumentChecked,
   SwitchButton,
   Tickets,
   User,
@@ -142,6 +143,7 @@ const allMenus = [
   { path: '/home/paper', title: '试卷管理', icon: Tickets, roles: ['ADMIN', 'TEACHER'] },
   { path: '/home/exam', title: '考试管理', icon: Calendar, roles: ['ADMIN', 'TEACHER'] },
   { path: '/home/result', title: '成绩管理', icon: DataAnalysis, roles: ['ADMIN', 'TEACHER'] },
+  { path: '/home/log', title: '操作日志', icon: DocumentChecked, roles: ['ADMIN'] },
 ]
 const menus = computed(() => allMenus.filter((item) => hasRole(item.roles)))
 

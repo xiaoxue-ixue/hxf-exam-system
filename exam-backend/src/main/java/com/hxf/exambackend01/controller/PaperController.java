@@ -1,6 +1,7 @@
 package com.hxf.exambackend01.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.hxf.exambackend01.common.AuditLog;
 import com.hxf.exambackend01.common.R;
 import com.hxf.exambackend01.dto.PaperQueryDTO;
 import com.hxf.exambackend01.dto.PaperSaveDTO;
@@ -45,6 +46,7 @@ public class PaperController {
 
     /** 新增试卷（body 里带题目列表） */
     @PostMapping
+    @AuditLog(module = "试卷管理", action = "新增试卷")
     public R<Void> add(@RequestBody PaperSaveDTO dto) {
         paperService.save(dto);
         return R.success();
@@ -52,6 +54,7 @@ public class PaperController {
 
     /** 编辑试卷（全量替换题目列表） */
     @PutMapping
+    @AuditLog(module = "试卷管理", action = "编辑试卷")
     public R<Void> update(@RequestBody PaperSaveDTO dto) {
         paperService.update(dto);
         return R.success();
@@ -60,6 +63,7 @@ public class PaperController {
     /** 删除试卷（连带清掉关联） */
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
+    @AuditLog(module = "试卷管理", action = "删除试卷")
     public R<Void> delete(@PathVariable Long id) {
         paperService.delete(id);
         return R.success();
@@ -67,6 +71,7 @@ public class PaperController {
 
     /** 随机组卷（只返回抽中的题目，不入库） */
     @PostMapping("/random")
+    @AuditLog(module = "试卷管理", action = "随机组卷")
     public R<List<PaperQuestionVO>> random(@RequestBody RandomPaperDTO dto) {
         return R.success(paperService.random(dto));
     }
