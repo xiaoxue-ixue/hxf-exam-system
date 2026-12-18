@@ -85,6 +85,14 @@
               <span :class="{ pending: row.pendingCount > 0 }">{{ row.pendingCount }}</span>
             </template>
           </el-table-column>
+          <el-table-column label="切屏" width="130">
+            <template #default="{ row }">
+              <span v-if="row.switchCount === null || row.switchCount === undefined" class="muted">—</span>
+              <el-tag v-else :type="row.switchViolation ? 'danger' : 'info'" effect="plain">
+                {{ row.switchCount }} 次<template v-if="row.switchViolation"> · 违规</template>
+              </el-tag>
+            </template>
+          </el-table-column>
           <el-table-column label="交卷时间" min-width="170">
             <template #default="{ row }">{{ formatTime(row.submitTime) }}</template>
           </el-table-column>
@@ -215,7 +223,7 @@ function renderCharts() {
     series: [{
       type: 'bar',
       barWidth: '45%',
-      itemStyle: { color: '#409eff' },
+      itemStyle: { color: '#0d9488', borderRadius: [6, 6, 0, 0] },
       data: segments.map((s) => s.count),
     }],
   })
@@ -231,9 +239,9 @@ function renderCharts() {
       type: 'pie',
       radius: ['45%', '70%'],
       data: [
-        { name: '及格', value: passCount, itemStyle: { color: '#67c23a' } },
-        { name: '未及格', value: failCount, itemStyle: { color: '#f56c6c' } },
-        { name: '待阅卷', value: pendingCount, itemStyle: { color: '#e6a23c' } },
+        { name: '及格', value: passCount, itemStyle: { color: '#0d9488' } },
+        { name: '未及格', value: failCount, itemStyle: { color: '#dc2626' } },
+        { name: '待阅卷', value: pendingCount, itemStyle: { color: '#ea580c' } },
       ],
     }],
   })
@@ -305,7 +313,8 @@ async function handleExport() {
 .metric-value {
   font-size: 24px;
   font-weight: 600;
-  color: #303133;
+  color: var(--app-ink);
+  font-family: var(--app-font-heading);
 }
 .metric-label {
   margin-top: 6px;
@@ -324,6 +333,9 @@ async function handleExport() {
 .pending {
   color: #e6a23c;
   font-weight: 600;
+}
+.muted {
+  color: #a1b6b3;
 }
 .dialog-tip {
   margin-top: 10px;

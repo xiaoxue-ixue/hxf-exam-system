@@ -9,15 +9,20 @@ import com.hxf.exambackend01.service.PaperService;
 import com.hxf.exambackend01.vo.PaperDetailVO;
 import com.hxf.exambackend01.vo.PaperQuestionVO;
 import com.hxf.exambackend01.vo.PaperVO;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 /**
  * 试卷管理接口：6 个（前 5 个改库，最后 1 个只读不写）。
+ *
+ * <p>管理员与教师都能组卷（类上的注解）；删除试卷会连带删掉试卷与题目的关联、
+ * 影响历史考试的成绩统计，所以收紧到管理员。</p>
  */
 @RestController
 @RequestMapping("/paper")
+@PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
 public class PaperController {
 
     private final PaperService paperService;
@@ -54,6 +59,7 @@ public class PaperController {
 
     /** 删除试卷（连带清掉关联） */
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public R<Void> delete(@PathVariable Long id) {
         paperService.delete(id);
         return R.success();

@@ -51,12 +51,12 @@ project_01/
 
 - 建表脚本：exam-backend/sql/schema.sql，共 11 张表，含 3 个角色与 admin 账号
 - 脚本含 DROP TABLE IF EXISTS，绝不能放进 src/main/resources/，否则启动时会清空数据
-- 数据库口令与 JWT 密钥不入库：application.yml 只读环境变量（DB_PASSWORD / JWT_SECRET）或本地 application-local.yml；样例见 application-local.yml.example
+- 数据库口令与 JWT 密钥不入库：application.yml 只读环境变量（DB_PASSWORD / JWT_SECRET）或本地 config/application-local.yml；样例见 config/application-local.yml.example
 - admin 初始密码 123456，首次登录后由 AuthServiceImpl 自动升级为 BCrypt 密文
 - question_category 表没有 (parent_id, name) 唯一索引，同级重名只在 Java 层校验，直接跑 SQL 可绕过
 - question_category 物理删除；question / sys_user / paper 逻辑删除（@TableLogic）
 
-### 当前进度（第 12 周：代码已完成，文档本周补齐）
+### 当前进度（第 16 周：功能、测试与部署交付已完成）
 
 - [x] 数据库设计与建表脚本
 - [x] Spring Boot + MyBatis-Plus 骨架，冒烟测试通过
@@ -72,8 +72,10 @@ project_01/
 - [x] 学生在线答题（第 11 周，验收 U1~U14 全过）
 - [x] 交卷判分、成绩查询、教师阅卷、统计导出、个人信息（第 12 周代码）
 - [x] 开考记录与个人截止时刻（第 12 周补齐缺口 G2：`exam_student.start_time` + `POST /exam/{id}/start`）
-- [ ] 第 12 周遗留缺口 G3/G4/G5/G7（试卷快照、切屏上报、首页概览、统计口径）
-- [ ] 第 13~14 周：统计增强与安全加固（角色级授权、日志、备份）
+- [x] 第 14 周：角色级接口鉴权、图形验证码、切屏上报与违规判定、教师/学生端收口、统一 401/403
+- [x] 第 15 周：题型字典收口、40 个后端测试、PC 端/学生端构建、jar 打包
+- [x] 第 16 周：外置配置、启动自检、部署脚本与 Nginx 配置
+- [ ] 后续可改进：操作日志、试卷快照、阅卷连续批改、Nginx 实机反向代理验证
 
 ### 文档产出（每周上午篇要求）
 
@@ -90,32 +92,32 @@ project_01/
 | 第 9 周 | docs/第9周-考试管理与发布-设计说明.md、第9周-考试管理-界面原型说明.md、第9周-交互规则清单R23-R28.md、第9周-已知缺口汇总G1-G8.md | 已完成 |
 | 第 10 周 | docs/第10周-学生端基础-设计说明.md、第10周-学生端基础-界面原型说明.md、第10周-交互规则清单R29-R34.md、第10周-已知缺口汇总G1-G8.md | 已完成 |
 | 第 11 周 | docs/第11周-学生在线答题-设计说明.md、第11周-学生在线答题-界面原型说明.md、第11周-交互规则清单R35-R40.md、第11周-已知缺口汇总G1-G8.md、第11周-验收记录-U1-U14.md | 已完成 |
-| 第 12 周 | docs/第12周-交卷判分与成绩管理-设计说明.md、第12周-成绩管理与统计-界面原型说明.md、第12周-交互规则清单R41-R46.md、第12周-已知缺口汇总G1-G8.md、第12周-验收记录-U1-U14.md | 本周补齐 |
+| 第 12 周 | docs/第12周-交卷判分与成绩管理-设计说明.md、第12周-成绩管理与统计-界面原型说明.md、第12周-交互规则清单R41-R46.md、第12周-已知缺口汇总G1-G8.md、第12周-验收记录-U1-U14.md | 已完成 |
+| 第 13 周 | docs/第13周-成绩管理与统计-设计说明.md 等 5 份文档 | 已完成 |
 
 ### 课程进度（16 周，两门课合并）
 
 - 上午 4 课时《软件工程综合实践》：工程过程，产出文档/图/原型
 - 下午 4 课时《软件开发项目实训》：编码实战，产出可运行代码
 - 路线：1~2 需求 → 3~9 设计+开发 → 10~12 学生端+判分 → 13~14 统计+安全 → 15 测试 → 16 部署+答辩
-- 当前：第 12 周代码已完成（交卷判分、成绩与解析、教师阅卷、统计导出、发布撤销、个人信息），第 12 周文档本周补齐；下一步第 13~14 周（统计增强与安全加固）
+- 当前：第 16 周交付完成（安全加固、测试、打包、部署配置），实验报告已生成到 `docs/实验报告-20232123148-贺雪峰/`
 
 ### 后端接口清单
 
 | 模块 | 接口 |
 |---|---|
-| 认证 | POST /auth/login |
+| 认证 | GET /auth/captcha、POST /auth/login |
 | 用户 | GET /user/page、GET /user/roles、POST /user、PUT /user、DELETE /user/{id}、PUT /user/{id}/status/{status}、PUT /user/{id}/reset-password |
 | 分类 | GET /category/tree、POST /category、PUT /category、DELETE /category/{id} |
 | 题目 | GET /question/page、GET /question/{id}、POST /question、PUT /question、DELETE /question/{id} |
 | 导入导出 | POST /question/import、GET /question/export、GET /question/template（后两个返回文件流，不包 R） |
 | 试卷 | GET /paper/page、GET /paper/{id}、POST /paper、PUT /paper、DELETE /paper/{id}、POST /paper/random |
-| 考试 | GET /exam/page、GET /exam/{id}、POST /exam、PUT /exam、DELETE /exam/{id}、PUT /exam/{id}/publish、PUT /exam/{id}/revoke、PUT /exam/{id}/students、GET /exam/my、POST /exam/{id}/start |
-| 判分与成绩 | POST /exam/{id}/submit、GET /result/page、GET /result/my、GET /result/{id}、GET /result/{id}/detail、PUT /result/{id}/grade |
-| 统计与导出 | GET /statistics/exam/{id}、GET /statistics/exam/{id}/export（后者返回文件流，不包 R） |
+| 考试 | GET /exam/page、GET /exam/students、GET /exam/{id}、POST /exam、PUT /exam、DELETE /exam/{id}、PUT /exam/{id}/publish、PUT /exam/{id}/unpublish、GET /exam/{id}/students、PUT /exam/{id}/students、DELETE /exam/{examId}/students/{studentId} |
+| 学生答题 | GET /exam/my、POST /exam/{id}/start、POST /exam/{id}/submit、GET /exam/{id}/result、GET /exam/{id}/my-detail |
+| 判分与成绩 | GET /exam/{id}/results、GET /exam/{id}/results/{studentId}、PUT /exam/{id}/results/{studentId}/grade、GET /exam/{id}/statistics、GET /exam/{id}/results/export（文件流，不包 R） |
 | 个人信息 | GET /profile、PUT /profile、PUT /profile/password |
 
-SecurityConfig 使用 .anyRequest().authenticated()，新接口自动受保护，无需逐个配置。
-未认证访问返回 403（不是 401），因为 Spring Security 6 默认使用 Http403ForbiddenEntryPoint。
+SecurityConfig 开启 `@EnableMethodSecurity`，放行 `/auth/login`、`/auth/captcha`、`/hello`，其余接口需要登录。控制器通过 `@PreAuthorize` 做角色限制：用户管理仅 ADMIN；题库、试卷、考试与成绩教师侧为 ADMIN / TEACHER；学生侧接口为 STUDENT；删除操作仅 ADMIN。未登录返回 HTTP 401，角色不足返回 HTTP 200 + 业务码 403。
 
 ### 题库模块的关键约定（第 6 周）
 
@@ -170,7 +172,7 @@ SecurityConfig 使用 .anyRequest().authenticated()，新接口自动受保护�
 
 ### 已知缺口
 
-见 docs/第6周-已知缺口汇总G1-G8.md（含第 5 周遗留缺口补记）与 docs/第12周-已知缺口汇总G1-G8.md（最新一期：G1 角色级授权、G2 开考记录已闭环、G3 试卷快照、G4 切屏上报、G5 首页概览、G6 成绩分页、G7 错题口径、G8 脚本覆盖）。答辩与代码走查按此表逐条核对。
+第 14~16 周已补齐角色级授权、验证码、切屏上报、错题解析、测试与部署配置。各周缺口记录见 `docs/第N周-已知缺口汇总G1-G8.md`；仍可改进的项目包括操作日志、试卷快照、阅卷“保存并批下一份”和 Nginx 实机反向代理验证。答辩与代码走查按此说明核对。
 
 ### Git
 

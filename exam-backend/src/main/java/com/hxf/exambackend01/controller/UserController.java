@@ -8,12 +8,17 @@ import com.hxf.exambackend01.entity.SysRole;
 import com.hxf.exambackend01.mapper.SysRoleMapper;
 import com.hxf.exambackend01.service.UserService;
 import com.hxf.exambackend01.vo.UserVO;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/**
+ * 用户管理接口：整页管理员专属。
+ */
 @RestController
 @RequestMapping("/user")
+@PreAuthorize("hasRole('ADMIN')")
 public class UserController {
 
     private final UserService userService;

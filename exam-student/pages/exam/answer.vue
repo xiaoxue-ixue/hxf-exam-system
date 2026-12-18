@@ -222,7 +222,7 @@ async function doSubmit() {
     if (submitting.value) return
     submitting.value = true
     try {
-        await submitExam(examId.value, buildAnswers())
+        await submitExam(examId.value, buildAnswers(), switchCount.value)
         clearDraft(examId.value)
         stopTimer()
         finished.value = true
@@ -296,7 +296,10 @@ onHide(() => {
 onShow(() => {
     if (!requireLogin()) return
     if (switchCount.value > 0) {
-        uni.showToast({ title: '检测到切屏 ' + switchCount.value + ' 次', icon: 'none' })
+        uni.showToast({
+            title: '检测到切屏 ' + switchCount.value + ' 次，交卷时会一并记录',
+            icon: 'none'
+        })
     }
 })
 
@@ -334,7 +337,7 @@ onUnload(() => {
 .timer {
     font-size: 32rpx;
     font-weight: bold;
-    color: #007aff;
+    color: #0d9488;
 }
 .timer.warn {
     color: #dd524d;
@@ -363,8 +366,8 @@ onUnload(() => {
     margin-left: 12rpx;
     padding: 4rpx 12rpx;
     font-size: 22rpx;
-    color: #007aff;
-    background-color: #e8f1ff;
+    color: #0d9488;
+    background-color: #e3faf6;
     border-radius: 8rpx;
 }
 .qscore {
@@ -399,8 +402,8 @@ onUnload(() => {
     align-items: center;
 }
 .option.chosen {
-    border-color: #007aff;
-    background-color: #e8f1ff;
+    border-color: #0d9488;
+    background-color: #e3faf6;
 }
 .opt-label {
     width: 44rpx;
@@ -414,7 +417,7 @@ onUnload(() => {
 }
 .option.chosen .opt-label {
     color: #ffffff;
-    background-color: #007aff;
+    background-color: #0d9488;
 }
 .opt-text {
     margin-left: 16rpx;
@@ -467,12 +470,12 @@ onUnload(() => {
 }
 .sheet-btn-text {
     font-size: 26rpx;
-    color: #007aff;
+    color: #0d9488;
 }
 .submit-btn {
     margin-left: 20rpx;
     padding: 14rpx 36rpx;
-    background-color: #007aff;
+    background-color: #0d9488;
     border-radius: 40rpx;
 }
 .submit-btn.disabled {

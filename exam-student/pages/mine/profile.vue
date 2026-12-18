@@ -128,7 +128,7 @@ async function save() {
     line-height: 88rpx;
     font-size: 32rpx;
     color: #ffffff;
-    background-color: #007aff;
+    background-color: #0d9488;
     border-radius: 12rpx;
 }
 </style>

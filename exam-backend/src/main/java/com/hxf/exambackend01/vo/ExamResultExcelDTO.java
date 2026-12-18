@@ -22,6 +22,10 @@ public class ExamResultExcelDTO {
     private String passText;
     @ExcelProperty("状态")
     private String statusName;
+    @ExcelProperty("切屏次数")
+    private Integer switchCount;
+    @ExcelProperty("切屏违规")
+    private String switchViolationText;
     @ExcelProperty("交卷时间")
     private String submitTime;
 }

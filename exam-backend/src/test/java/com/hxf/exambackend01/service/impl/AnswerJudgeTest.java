@@ -1,5 +1,6 @@
 package com.hxf.exambackend01.service.impl;
 
+import com.hxf.exambackend01.common.QuestionDict;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -21,13 +22,13 @@ class AnswerJudgeTest {
     @Test
     @DisplayName("客观题范围：1~3 是客观题，4 填空与 5 简答不是")
     void objectiveRange() {
-        assertTrue(ExamResultServiceImpl.isObjective(1), "单选题应为客观题");
-        assertTrue(ExamResultServiceImpl.isObjective(2), "多选题应为客观题");
-        assertTrue(ExamResultServiceImpl.isObjective(3), "判断题应为客观题");
-        assertFalse(ExamResultServiceImpl.isObjective(4), "填空题应留给教师阅卷");
-        assertFalse(ExamResultServiceImpl.isObjective(5), "简答题应留给教师阅卷");
-        assertFalse(ExamResultServiceImpl.isObjective(0), "0 不是合法题型");
-        assertFalse(ExamResultServiceImpl.isObjective(null), "题型为空时不能判为客观题");
+        assertTrue(QuestionDict.isObjective(1), "单选题应为客观题");
+        assertTrue(QuestionDict.isObjective(2), "多选题应为客观题");
+        assertTrue(QuestionDict.isObjective(3), "判断题应为客观题");
+        assertFalse(QuestionDict.isObjective(4), "填空题应留给教师阅卷");
+        assertFalse(QuestionDict.isObjective(5), "简答题应留给教师阅卷");
+        assertFalse(QuestionDict.isObjective(0), "0 不是合法题型");
+        assertFalse(QuestionDict.isObjective(null), "题型为空时不能判为客观题");
     }
 
     @Test

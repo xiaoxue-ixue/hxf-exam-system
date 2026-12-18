@@ -3,6 +3,7 @@ package com.hxf.exambackend01.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.hxf.exambackend01.common.BusinessException;
+import com.hxf.exambackend01.common.QuestionDict;
 import com.hxf.exambackend01.dto.PaperQueryDTO;
 import com.hxf.exambackend01.dto.PaperQuestionDTO;
 import com.hxf.exambackend01.dto.PaperSaveDTO;
@@ -61,13 +62,7 @@ public class PaperServiceImpl implements PaperService {
         this.sysUserMapper = sysUserMapper;
     }
 
-    /** 题型字符串 -> 整数（本周第 4 份拷贝，已记入缺口 G4） */
-    private static final Map<String, Integer> TYPE_STR_TO_INT = Map.of(
-            "SINGLE", 1, "MULTI", 2, "JUDGE", 3, "FILL", 4, "SHORT", 5);
-    /** 下标 0 占位，让「下标 = 题型编号」 */
-    private static final String[] TYPE_NAMES = {"", "单选题", "多选题", "判断题", "填空题", "简答题"};
-    /** 下标 0 占位，让「下标 = 难度编号」 */
-    private static final String[] DIFF_NAMES = {"", "简单", "中等", "困难"};
+    // 题型与难度的编码换算统一在 QuestionDict（第 15 周收口，原先这里存了 3 份常量）
 
     // ================= 查询 =================
 
@@ -198,7 +193,7 @@ public class PaperServiceImpl implements PaperService {
         int seq = 1;
 
         for (RandomRuleDTO rule : dto.getRules()) {
-            Integer type = TYPE_STR_TO_INT.get(rule.getType());
+            Integer type = QuestionDict.typeCodeOfFlag(rule.getType());
             if (type == null) {
                 throw new BusinessException("题型「" + rule.getType() + "」不合法");
             }
@@ -214,7 +209,7 @@ public class PaperServiceImpl implements PaperService {
             List<Question> candidates = questionMapper.selectList(wrapper);
 
             if (candidates.size() < count) {
-                throw new BusinessException(TYPE_NAMES[type] + "可抽题目不足：需要 " + count
+                throw new BusinessException(QuestionDict.typeName(type) + "可抽题目不足：需要 " + count
                         + " 道，实际只有 " + candidates.size() + " 道");
             }
             // 随机抽取：打乱顺序后取前 count 条
@@ -325,13 +320,9 @@ public class PaperServiceImpl implements PaperService {
         vo.setScore(score);
         vo.setStem(q.getContent());
         vo.setType(q.getType());
-        if (q.getType() != null && q.getType() >= 1 && q.getType() <= 5) {
-            vo.setTypeName(TYPE_NAMES[q.getType()]);
-        }
+        vo.setTypeName(QuestionDict.typeName(q.getType()));
         vo.setDifficulty(q.getDifficulty());
-        if (q.getDifficulty() != null && q.getDifficulty() >= 1 && q.getDifficulty() <= 3) {
-            vo.setDifficultyName(DIFF_NAMES[q.getDifficulty()]);
-        }
+        vo.setDifficultyName(QuestionDict.difficultyName(q.getDifficulty()));
         vo.setOptions(q.getOptions());
         vo.setAnswer(q.getAnswer());
         vo.setAnalysis(q.getAnalysis());

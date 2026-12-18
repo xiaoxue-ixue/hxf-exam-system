@@ -10,6 +10,7 @@ import com.hxf.exambackend01.mapper.SysRoleMapper;
 import com.hxf.exambackend01.mapper.SysUserMapper;
 import com.hxf.exambackend01.mapper.SysUserRoleMapper;
 import com.hxf.exambackend01.service.AuthService;
+import com.hxf.exambackend01.service.CaptchaService;
 import com.hxf.exambackend01.util.JwtUtil;
 import com.hxf.exambackend01.vo.LoginVO;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -21,23 +22,31 @@ public class AuthServiceImpl implements AuthService {
     private final SysUserMapper sysUserMapper;
     private final SysUserRoleMapper sysUserRoleMapper;
     private final SysRoleMapper sysRoleMapper;
+    private final CaptchaService captchaService;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
 
     public AuthServiceImpl(SysUserMapper sysUserMapper,
                            SysUserRoleMapper sysUserRoleMapper,
                            SysRoleMapper sysRoleMapper,
+                           CaptchaService captchaService,
                            PasswordEncoder passwordEncoder,
                            JwtUtil jwtUtil) {
         this.sysUserMapper = sysUserMapper;
         this.sysUserRoleMapper = sysUserRoleMapper;
         this.sysRoleMapper = sysRoleMapper;
+        this.captchaService = captchaService;
         this.passwordEncoder = passwordEncoder;
         this.jwtUtil = jwtUtil;
     }
 
     @Override
     public LoginVO login(LoginDTO dto) {
+        // 0. 先校验验证码，再查账号：验证码不合规时连「账号是否存在」都问不出来
+        if (dto == null) {
+            throw new BusinessException("请输入验证码");
+        }
+        captchaService.verify(dto.getCaptchaId(), dto.getCaptchaCode());
         // 1. 按用户名查用户
         SysUser user = sysUserMapper.selectOne(
                 new LambdaQueryWrapper<SysUser>().eq(SysUser::getUsername, dto.getUsername()));

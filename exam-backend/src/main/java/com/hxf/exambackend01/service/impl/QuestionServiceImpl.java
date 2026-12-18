@@ -11,6 +11,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hxf.exambackend01.common.BusinessException;
+import com.hxf.exambackend01.common.QuestionDict;
 import com.hxf.exambackend01.dto.QuestionExcelDTO;
 import com.hxf.exambackend01.dto.QuestionQueryDTO;
 import com.hxf.exambackend01.dto.QuestionSaveDTO;
@@ -58,19 +59,7 @@ public class QuestionServiceImpl implements QuestionService {
         this.objectMapper = objectMapper;
     }
 
-    /** 题型字符串 -> 整数（前端表单用） */
-    private static final Map<String, Integer> TYPE_STR_TO_INT = Map.of(
-            "SINGLE", 1, "MULTI", 2, "JUDGE", 3, "FILL", 4, "SHORT", 5);
-    /** 题型中文名 -> 整数（Excel 导入用） */
-    private static final Map<String, Integer> TYPE_NAME_TO_INT = Map.of(
-            "单选题", 1, "多选题", 2, "判断题", 3, "填空题", 4, "简答题", 5);
-    /** 难度中文名 -> 整数（Excel 导入用） */
-    private static final Map<String, Integer> DIFF_NAME_TO_INT = Map.of(
-            "简单", 1, "中等", 2, "困难", 3);
-    /** 下标 0 占位，让「下标 = 题型编号」 */
-    private static final String[] TYPE_NAMES = {"", "单选题", "多选题", "判断题", "填空题", "简答题"};
-    /** 下标 0 占位，让「下标 = 难度编号」 */
-    private static final String[] DIFF_NAMES = {"", "简单", "中等", "困难"};
+    // 题型与难度的编码换算统一在 QuestionDict（第 15 周收口，原先这里存了 5 份常量）
     /** 导入模板的必需列：缺任意一列都无法正常导入（EasyExcel 按表头名匹配列） */
     private static final List<String> REQUIRED_HEADS = List.of("题型", "题干", "分类", "正确答案");
 
@@ -96,8 +85,9 @@ public class QuestionServiceImpl implements QuestionService {
     private LambdaQueryWrapper<Question> buildWrapper(QuestionQueryDTO query) {
         LambdaQueryWrapper<Question> wrapper = new LambdaQueryWrapper<>();
         // 题型：前端传字符串，先转整数再拼条件；非法值忽略（退化为不筛选）
-        if (StringUtils.hasText(query.getType()) && TYPE_STR_TO_INT.containsKey(query.getType())) {
-            wrapper.eq(Question::getType, TYPE_STR_TO_INT.get(query.getType()));
+        Integer typeCode = QuestionDict.typeCodeOfFlag(query.getType());
+        if (typeCode != null) {
+            wrapper.eq(Question::getType, typeCode);
         }
         wrapper.eq(query.getCategoryId() != null, Question::getCategoryId, query.getCategoryId())
                 .eq(query.getDifficulty() != null, Question::getDifficulty, query.getDifficulty())
@@ -249,10 +239,10 @@ public class QuestionServiceImpl implements QuestionService {
 
         // 1. 题型：中文 -> 整数。防 null：空单元格读出来是 null，
         //    而 Map.of(...) 生成的不可变 Map 遇到 null 键会抛 NPE
-        Integer type = TYPE_NAME_TO_INT.get(data.getTypeName() == null ? "" : data.getTypeName().trim());
+        Integer type = QuestionDict.typeCodeOfName(data.getTypeName());
         if (type == null) {
             throw new BusinessException("题型「" + data.getTypeName()
-                    + "」不合法，应为：单选题/多选题/判断题/填空题/简答题");
+                    + "」不合法，应为：" + QuestionDict.typeNamesText());
         }
         q.setType(type);
 
@@ -326,8 +316,7 @@ public class QuestionServiceImpl implements QuestionService {
         }
 
         // 5. 难度：中文 -> 整数；非法值按默认值处理（选填字段宽容）
-        Integer difficulty = DIFF_NAME_TO_INT.get(
-                data.getDifficultyName() == null ? "" : data.getDifficultyName().trim());
+        Integer difficulty = QuestionDict.difficultyCodeOfName(data.getDifficultyName());
         q.setDifficulty(difficulty != null ? difficulty : 1);
 
         // 6. 分值：默认 5
@@ -378,9 +367,8 @@ public class QuestionServiceImpl implements QuestionService {
     /** 把库里的格式还原成「给人填的格式」（导出是导入的逆过程） */
     private QuestionExcelDTO toExcelDTO(Question q, Map<Long, String> categoryNameMap) {
         QuestionExcelDTO dto = new QuestionExcelDTO();
-        // 数组下标先做范围检查：库里若有 type=6 或 null 的脏数据，直接取下标会让整个导出崩掉
-        dto.setTypeName(q.getType() != null && q.getType() >= 1 && q.getType() <= 5
-                ? TYPE_NAMES[q.getType()] : "");
+        // 非法题型统一由字典返回「未知」，不再直接下标取值导致数组越界
+        dto.setTypeName(QuestionDict.typeName(q.getType()));
         dto.setContent(q.getContent());
         dto.setCategoryName(categoryNameMap.getOrDefault(q.getCategoryId(), ""));
         // 选项 JSON -> 拆成 A/B/C/D 四列
@@ -402,8 +390,7 @@ public class QuestionServiceImpl implements QuestionService {
         } else {
             dto.setAnswer(q.getAnswer());
         }
-        dto.setDifficultyName(q.getDifficulty() != null && q.getDifficulty() >= 1 && q.getDifficulty() <= 3
-                ? DIFF_NAMES[q.getDifficulty()] : "");
+        dto.setDifficultyName(QuestionDict.difficultyName(q.getDifficulty()));
         dto.setScore(q.getScore());
         dto.setAnalysis(q.getAnalysis());
         return dto;
@@ -463,9 +450,7 @@ public class QuestionServiceImpl implements QuestionService {
         QuestionVO vo = new QuestionVO();
         vo.setId(q.getId());
         vo.setType(q.getType());
-        if (q.getType() != null && q.getType() >= 1 && q.getType() <= 5) {
-            vo.setTypeName(TYPE_NAMES[q.getType()]);
-        }
+        vo.setTypeName(QuestionDict.typeName(q.getType()));
         vo.setCategoryId(q.getCategoryId());
         vo.setCategoryName(categoryNameMap.getOrDefault(q.getCategoryId(), ""));
         vo.setStem(q.getContent());
@@ -473,8 +458,7 @@ public class QuestionServiceImpl implements QuestionService {
         vo.setAnswer(q.getAnswer());
         vo.setAnalysis(q.getAnalysis());
         vo.setDifficulty(q.getDifficulty());
-        Map<Integer, String> diffMap = Map.of(1, "简单", 2, "中等", 3, "困难");
-        vo.setDifficultyName(diffMap.getOrDefault(q.getDifficulty(), "未知"));
+        vo.setDifficultyName(QuestionDict.difficultyName(q.getDifficulty()));
         vo.setScore(q.getScore());
         vo.setCreatorId(q.getCreatorId());
         vo.setCreatorName(userNameMap.getOrDefault(q.getCreatorId(), ""));
@@ -486,10 +470,11 @@ public class QuestionServiceImpl implements QuestionService {
         if (!StringUtils.hasText(dto.getStem())) {
             throw new BusinessException("题干不能为空");
         }
-        if (!StringUtils.hasText(dto.getType()) || !TYPE_STR_TO_INT.containsKey(dto.getType())) {
+        Integer typeCode = QuestionDict.typeCodeOfFlag(dto.getType());
+        if (typeCode == null) {
             throw new BusinessException("题型不合法");
         }
-        int typeInt = TYPE_STR_TO_INT.get(dto.getType());
+        int typeInt = typeCode;
         if (typeInt <= 2 && !StringUtils.hasText(dto.getOptions())) {
             throw new BusinessException("选择题必须填写选项");
         }
@@ -513,11 +498,8 @@ public class QuestionServiceImpl implements QuestionService {
         Question q = new Question();
         q.setId(dto.getId());
         // 字符串题型转整数；非法值兜底成单选（validate 已挡住非法值）
-        if (dto.getType() != null && TYPE_STR_TO_INT.containsKey(dto.getType())) {
-            q.setType(TYPE_STR_TO_INT.get(dto.getType()));
-        } else {
-            q.setType(1);
-        }
+        Integer typeCode = QuestionDict.typeCodeOfFlag(dto.getType());
+        q.setType(typeCode != null ? typeCode : QuestionDict.TYPE_SINGLE);
         q.setCategoryId(dto.getCategoryId());
         // stem -> content
         q.setContent(dto.getStem());

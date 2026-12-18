@@ -23,9 +23,12 @@ export function startExam(examId) {
     return post('/exam/' + examId + '/start')
 }
 
-/** 交卷：把整份答案一次性提交，客观题由后端自动判分 */
-export function submitExam(examId, answers) {
-    return post('/exam/' + examId + '/submit', { answers })
+/**
+ * 交卷：把整份答案一次性提交，客观题由后端自动判分。
+ * switchCount 是答题过程中在本机累计的切屏次数，交卷时随答卷一起上报。
+ */
+export function submitExam(examId, answers, switchCount = 0) {
+    return post('/exam/' + examId + '/submit', { answers, switchCount })
 }
 
 /** 我的成绩汇总（交卷且考试结束后才能看） */

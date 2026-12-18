@@ -43,7 +43,7 @@
             <el-button v-if="row.status === 0" size="small" type="success" @click="handlePublish(row)">发布</el-button>
             <el-button v-if="row.status === 1" size="small" type="warning" @click="handleUnpublish(row)">撤销</el-button>
             <el-button size="small" @click="openDialog(row)">编辑</el-button>
-            <el-button size="small" type="danger" @click="handleDelete(row)">删除</el-button>
+            <el-button v-permission="'ADMIN'" size="small" type="danger" @click="handleDelete(row)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>

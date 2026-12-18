@@ -70,6 +70,7 @@ CREATE TABLE `exam_student` (
   `exam_id` bigint NOT NULL COMMENT '考试ID',
   `student_id` bigint NOT NULL COMMENT '学生ID',
   `start_time` datetime DEFAULT NULL COMMENT '开考时间：学生首次进入答题页时写入，为空表示还没开始答题（第 12 周新增）',
+  `switch_count` int DEFAULT NULL COMMENT '切屏次数：答题中在本机计数、交卷时上报（第 14 周新增；已有库请执行 sql/upgrade-week14.sql）',
   `created_at` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   PRIMARY KEY (`id`),
   KEY `idx_exam_id` (`exam_id`),

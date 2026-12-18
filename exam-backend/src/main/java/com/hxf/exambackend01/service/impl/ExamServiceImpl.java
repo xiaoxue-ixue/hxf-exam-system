@@ -24,12 +24,12 @@ import com.hxf.exambackend01.mapper.QuestionMapper;
 import com.hxf.exambackend01.mapper.SysUserMapper;
 import com.hxf.exambackend01.mapper.SysUserRoleMapper;
 import com.hxf.exambackend01.service.ExamService;
+import com.hxf.exambackend01.util.SecurityUtil;
 import com.hxf.exambackend01.vo.ExamPaperVO;
 import com.hxf.exambackend01.vo.ExamQuestionVO;
 import com.hxf.exambackend01.vo.ExamStudentVO;
 import com.hxf.exambackend01.vo.ExamVO;
 import com.hxf.exambackend01.vo.MyExamVO;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -601,14 +601,14 @@ public class ExamServiceImpl implements ExamService {
         return vo;
     }
 
-    /** 从 SecurityContext 取当前登录用户名，再查库拿 userId */
+    /** 从 SecurityUtil 取当前登录用户名，再查库拿 userId */
     private Long getCurrentUserId() {
-        Object principal = SecurityContextHolder.getContext().getAuthentication().getPrincipal();
-        if (principal instanceof String username) {
-            SysUser user = sysUserMapper.selectOne(
-                    new LambdaQueryWrapper<SysUser>().eq(SysUser::getUsername, username));
-            return user != null ? user.getId() : null;
+        String username = SecurityUtil.currentUsername();
+        if (username == null) {
+            return null;
         }
-        return null;
+        SysUser user = sysUserMapper.selectOne(
+                new LambdaQueryWrapper<SysUser>().eq(SysUser::getUsername, username));
+        return user != null ? user.getId() : null;
     }
 }

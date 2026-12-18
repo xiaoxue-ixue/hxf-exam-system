@@ -53,14 +53,14 @@
     "globalStyle": {
         "navigationBarTextStyle": "white",
         "navigationBarTitleText": "在线考试系统",
-        "navigationBarBackgroundColor": "#007AFF",
-        "backgroundColor": "#F8F8F8"
+        "navigationBarBackgroundColor": "#0D9488",
+        "backgroundColor": "#F0FDFA"
     },
     //tabBar 里列的页面，必须同时出现在上面的 pages 数组里，否则编译报错
     "tabBar": {
-        "color": "#7A7E83",
-        "selectedColor": "#007AFF",
-        "borderStyle": "black",
+        "color": "#7A9A96",
+        "selectedColor": "#0D9488",
+        "borderStyle": "white",
         "backgroundColor": "#ffffff",
         "list": [
             {

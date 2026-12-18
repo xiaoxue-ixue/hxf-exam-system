@@ -4,9 +4,9 @@ server:
 spring:
   application:
     name: exam-backend
-  # 本地口令与密钥放在 application-local.yml（已 gitignore），仓库内只保留示例文件
+  # 本地口令与密钥放在 exam-backend/config/application-local.yml（已 gitignore），不会打进 jar
   config:
-    import: optional:classpath:application-local.yml
+    import: optional:file:./config/application-local.yml
   servlet:
     multipart:
       # 上传文件大小限制（默认 1MB，题库 Excel 可能超过，故调大到 10MB）

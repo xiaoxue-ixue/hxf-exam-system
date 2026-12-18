@@ -41,7 +41,7 @@
               {{ row.status === 1 ? '禁用' : '启用' }}
             </el-button>
             <el-button size="small" @click="handleResetPassword(row)">重置密码</el-button>
-            <el-button size="small" type="danger" @click="handleDelete(row)">删除</el-button>
+            <el-button v-permission="'ADMIN'" size="small" type="danger" @click="handleDelete(row)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>

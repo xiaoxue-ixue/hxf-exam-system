@@ -85,7 +85,7 @@ function handleLogout() {
     width: 120rpx;
     height: 120rpx;
     border-radius: 50%;
-    background-color: #007aff;
+    background-color: #0d9488;
     color: #ffffff;
     font-size: 48rpx;
     display: flex;

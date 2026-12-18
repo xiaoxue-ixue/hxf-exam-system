@@ -44,7 +44,16 @@
 
             <!-- 逐题解析 -->
             <view class="section-title">题目解析</view>
-            <view v-for="item in details" :key="item.questionId" class="qcard">
+            <view class="filter-row">
+                <text class="filter-count">共 {{ details.length }} 题 · 错题 {{ wrongList.length }} 题</text>
+                <view class="filter-toggle" :class="{ on: wrongOnly }" @click="wrongOnly = !wrongOnly">
+                    <text>{{ wrongOnly ? '只看错题（已开）' : '只看错题' }}</text>
+                </view>
+            </view>
+            <view v-if="visibleDetails.length === 0" class="empty-tip">
+                <text>{{ wrongOnly ? '没有错题，这一场客观题全对' : '暂无题目解析' }}</text>
+            </view>
+            <view v-for="item in visibleDetails" :key="item.questionId" class="qcard">
                 <view class="qhead">
                     <text class="qno">第 {{ item.seq }} 题</text>
                     <text class="qtype">{{ item.typeName }}</text>
@@ -98,6 +107,7 @@ const result = ref({})
 const details = ref([])
 const loading = ref(true)
 const loadError = ref('')
+const wrongOnly = ref(false)
 
 /** 客观题数量与正确率：只统计系统自动判分的题 */
 const objectiveCount = computed(() => details.value.filter((d) => d.objective).length)
@@ -109,6 +119,9 @@ const accuracy = computed(() => {
 
 /** 错题：客观题答错 */
 const wrongList = computed(() => details.value.filter((d) => d.objective && d.isCorrect === 0))
+const visibleDetails = computed(() =>
+    wrongOnly.value ? details.value.filter((d) => d.objective && d.isCorrect === 0) : details.value
+)
 
 onLoad(async (options) => {
     if (!requireLogin()) return
@@ -175,7 +188,7 @@ function showAnswer(item, value) {
 <style scoped>
 .page {
     min-height: 100vh;
-    background-color: #f5f6f8;
+    background-color: #f0fdfa;
     padding-bottom: 40rpx;
 }
 .tip {
@@ -201,7 +214,7 @@ function showAnswer(item, value) {
 }
 .summary {
     padding: 50rpx 40rpx;
-    background: linear-gradient(135deg, #007aff 0%, #4a90e2 100%);
+    background: linear-gradient(135deg, #0b3b36 0%, #0d9488 100%);
     display: flex;
     flex-direction: column;
 }
@@ -273,7 +286,7 @@ function showAnswer(item, value) {
 .stat-num {
     font-size: 40rpx;
     font-weight: bold;
-    color: #007aff;
+    color: #0d9488;
 }
 .stat-label {
     margin-top: 8rpx;
@@ -285,6 +298,38 @@ function showAnswer(item, value) {
     font-size: 28rpx;
     font-weight: 500;
     color: #333333;
+}
+.filter-row {
+    margin: 18rpx 24rpx 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.filter-count {
+    font-size: 24rpx;
+    color: #7b9a96;
+}
+.filter-toggle {
+    padding: 10rpx 20rpx;
+    border-radius: 999rpx;
+    background-color: #ffffff;
+    border: 1rpx solid #c7efe8;
+    color: #0f766e;
+    font-size: 23rpx;
+}
+.filter-toggle.on {
+    background-color: #0d9488;
+    border-color: #0d9488;
+    color: #ffffff;
+}
+.empty-tip {
+    margin: 24rpx;
+    padding: 40rpx;
+    border-radius: 16rpx;
+    background-color: #ffffff;
+    text-align: center;
+    font-size: 26rpx;
+    color: #7b9a96;
 }
 .qcard {
     margin: 20rpx 24rpx;
@@ -307,8 +352,8 @@ function showAnswer(item, value) {
     margin-left: 12rpx;
     padding: 4rpx 12rpx;
     font-size: 22rpx;
-    color: #007aff;
-    background-color: #e8f1ff;
+    color: #0f766e;
+    background-color: #e3faf6;
     border-radius: 8rpx;
 }
 .qscore {

@@ -108,7 +108,7 @@ function handleAction() {
 <style scoped>
 .page {
     min-height: 100vh;
-    background-color: #f5f6f8;
+    background-color: #f0fdfa;
     padding-bottom: 40rpx;
 }
 .tip {
@@ -134,7 +134,7 @@ function handleAction() {
 }
 .hero {
     padding: 60rpx 40rpx;
-    background: linear-gradient(135deg, #007aff 0%, #4a90e2 100%);
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
     display: flex;
     flex-direction: column;
 }
@@ -201,7 +201,7 @@ function handleAction() {
     line-height: 88rpx;
     font-size: 32rpx;
     color: #ffffff;
-    background-color: #007aff;
+    background-color: #0d9488;
     border-radius: 12rpx;
 }
 .primary[disabled] {

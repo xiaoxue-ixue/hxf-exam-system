@@ -135,14 +135,14 @@ function goDetail(item) {
     border-bottom: 4rpx solid transparent;
 }
 .tab.active {
-    border-bottom-color: #007aff;
+    border-bottom-color: #0d9488;
 }
 .tab-text {
     font-size: 26rpx;
     color: #666666;
 }
 .tab.active .tab-text {
-    color: #007aff;
+    color: #0d9488;
     font-weight: 500;
 }
 .tab-count {
@@ -151,7 +151,7 @@ function goDetail(item) {
     color: #999999;
 }
 .tab.active .tab-count {
-    color: #007aff;
+    color: #0d9488;
 }
 .tip {
     padding: 120rpx 0;
@@ -212,11 +212,11 @@ function goDetail(item) {
     background-color: #fff4e5;
 }
 .badge-wait {
-    color: #007aff;
-    background-color: #e8f1ff;
+    color: #0d9488;
+    background-color: #e3faf6;
 }
 .badge-finished {
-    color: #4a90e2;
+    color: #0f766e;
     background-color: #eef4fd;
 }
 .badge-done {

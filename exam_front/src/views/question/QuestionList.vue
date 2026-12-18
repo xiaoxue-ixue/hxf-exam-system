@@ -64,7 +64,7 @@
           <template #default="{ row }">
             <el-button size="small" link type="primary" @click="handlePreview(row)">预览</el-button>
             <el-button size="small" link type="primary" @click="openDialog(row)">编辑</el-button>
-            <el-button size="small" link type="danger" @click="handleDelete(row)">删除</el-button>
+            <el-button v-permission="'ADMIN'" size="small" link type="danger" @click="handleDelete(row)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -232,20 +232,15 @@ import {
   listCategoryTree, pageQuestions, addQuestion, updateQuestion, deleteQuestion,
   importQuestions, exportQuestions, downloadTemplate,
 } from '../../api/question'
-
-// 题型：后端以整数存储并返回（QuestionVO.type），前端表单使用字符串枚举
-const TYPE_INT_TO_STR = { 1: 'SINGLE', 2: 'MULTI', 3: 'JUDGE', 4: 'FILL', 5: 'SHORT' }
-const typeNameMap = { 1: '单选题', 2: '多选题', 3: '判断题', 4: '填空题', 5: '简答题' }
-const typeTagMap = { 1: 'primary', 2: 'warning', 3: 'success', 4: 'danger', 5: 'info' }
-const typeOptions = [
-  { label: '单选题', value: 'SINGLE' }, { label: '多选题', value: 'MULTI' }, { label: '判断题', value: 'JUDGE' },
-  { label: '填空题', value: 'FILL' }, { label: '简答题', value: 'SHORT' },
-]
-const difficultyMap = { 1: '简单', 2: '中等', 3: '困难' }
-const diffTagMap = { 1: 'success', 2: 'warning', 3: 'danger' }
-const difficultyOptions = [
-  { label: '简单', value: 1 }, { label: '中等', value: 2 }, { label: '困难', value: 3 },
-]
+import {
+  TYPE_INT_TO_STR,
+  typeNameMap,
+  typeTagMap,
+  typeOptions,
+  difficultyMap,
+  diffTagMap,
+  difficultyOptions,
+} from '../../utils/questionDict.js'
 
 const loading = ref(false)
 const list = ref([])

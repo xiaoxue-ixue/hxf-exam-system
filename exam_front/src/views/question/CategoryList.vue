@@ -18,7 +18,7 @@
             <span class="tree-actions">
               <el-button size="small" @click.stop="handleAdd(data)">新增子分类</el-button>
               <el-button size="small" @click.stop="handleEdit(data)">编辑</el-button>
-              <el-button size="small" type="danger" @click.stop="handleDelete(data)">删除</el-button>
+              <el-button v-permission="'ADMIN'" size="small" type="danger" @click.stop="handleDelete(data)">删除</el-button>
             </span>
           </span>
         </template>

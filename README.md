@@ -1,6 +1,6 @@
 # 在线考试系统（exam）
 
-软件工程综合实践项目。当前已完成**第 13 周代码**：管理端、后端、学生端三端主流程打通，交卷自动判分、成绩查询与解析、教师阅卷、成绩统计与图表、导出、发布撤销、个人信息均已实现。逐周课程文档见 `docs/`，进度见 [AGENTS.md](AGENTS.md)。
+软件工程综合实践项目。当前已完成**第 14~16 周的安全加固、测试与部署交付**：管理端、后端、学生端三端主流程打通，并补齐了角色级接口鉴权、图形验证码、切屏上报、教师端角色菜单、学生端首页与错题解析，后端 40 个测试全部通过。逐周课程文档见 `docs/`，进度见 [AGENTS.md](AGENTS.md)。
 
 ## 技术栈
 
@@ -30,7 +30,9 @@ project_01/
 │       ├── dto/ vo/          请求 / 响应对象
 │       └── util/             JWT 等工具类
 ├── exam_front/               管理端（Vue 3 + Element Plus + Vite）
-└── exam-student/             学生端（Uniapp，H5 / 小程序）
+├── exam-student/             学生端（Uniapp，H5 / 小程序）
+├── deploy/                   生产配置、启动脚本与 Nginx 配置
+└── docs/实验报告-20232123148-贺雪峰/   16 份实验报告、运行截图、源码截图与图表
 ```
 
 ## 快速开始
@@ -43,14 +45,14 @@ project_01/
 
 2. **配置本地口令**
 
-   数据库口令与 JWT 密钥不写入仓库。复制样例并填入本地值：
+   数据库口令与 JWT 密钥不写入仓库，也不打进 jar。复制样例并填入本地值：
 
    ```bash
-   cd exam-backend/src/main/resources
-   copy application-local.yml.example application-local.yml
+   cd exam-backend
+   copy config\application-local.yml.example config\application-local.yml
    ```
 
-   `application-local.yml` 已被 `.gitignore` 忽略；也可改用环境变量 `DB_PASSWORD` / `JWT_SECRET`。
+   `config/application-local.yml` 已被 `.gitignore` 忽略；也可改用环境变量 `DB_PASSWORD` / `JWT_SECRET`。
 
 3. **启动**
 
@@ -68,9 +70,8 @@ project_01/
    ./mvnw test
    ```
 
-   - `AnswerJudgeTest`：判分口径单元测试（7 项），不依赖数据库，可直接运行。
-   - `MyBatisPlusSmokeTest`：验证数据源连通、Mapper 扫描、`@TableLogic` 逻辑删除，依赖第 1 步的库已建好。
-   - `ExamBackend01ApplicationTests`：上下文加载冒烟。
+   - 共 40 个用例：`AnswerJudgeTest`（判分口径）、`QuestionDictTest`（题型字典）、`ExamRuleTest`（切屏阈值）、`CaptchaServiceImplTest`（验证码）、`SecurityUtilTest`、`AuthServiceImplTest` 等 36 个纯单元测试。
+   - 4 个集成测试：`ExamBackend01ApplicationTests`、`SysUserMapperTest`、`MyBatisPlusSmokeTest`，验证 Spring 容器、Mapper 与数据源。
 
 ## 数据模型
 
@@ -85,5 +86,12 @@ project_01/
 - [x] 第 10~11 周：学生端登录、考试列表、在线答题（验收 U1~U14 全过）
 - [x] 第 12 周：交卷自动判分、成绩与解析、教师阅卷、统计导出、发布撤销、个人信息
 - [x] 第 12 周文档：设计说明、界面原型、交互规则 R41~R46、缺口 G1~G8、验收记录 U1~U14
-- [ ] 第 12 周遗留缺口 G3/G4/G5/G7（试卷快照、切屏上报、首页概览、统计口径）
-- [ ] 第 13~14 周：统计增强与安全加固
+- [x] 第 13 周：成绩统计与图表、成绩单导出
+- [x] 第 14 周：角色级接口鉴权、图形验证码、切屏上报与违规判定、教师/学生端收口
+- [x] 第 15 周：QuestionDict 题型字典收口、40 个后端测试、PC 端与学生端构建
+- [x] 第 16 周：外置配置、启动自检、部署脚本与 Nginx 配置
+- [ ] 后续可改进：操作日志、试卷快照、阅卷连续批改、Nginx 实机反向代理验证
+
+## 部署
+
+生产配置、启动脚本和 Nginx 站点配置见 `deploy/`，说明见 [deploy/README.md](deploy/README.md)。本地口令配置位于 `exam-backend/config/application-local.yml`，不会被打包进 jar。
