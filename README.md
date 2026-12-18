@@ -1,6 +1,6 @@
 # 在线考试系统（exam）
 
-软件工程综合实践项目。当前已完成**第 14~16 周的安全加固、测试与部署交付**：管理端、后端、学生端三端主流程打通，并补齐了角色级接口鉴权、图形验证码、切屏上报、教师端角色菜单、学生端首页与错题解析，后端 40 个测试全部通过。逐周课程文档见 `docs/`，进度见 [AGENTS.md](AGENTS.md)。
+软件工程综合实践项目。当前已完成**第 14~16 周的安全加固、测试与部署交付**：管理端、后端、学生端三端主流程打通，并补齐了角色级接口鉴权、图形验证码、切屏上报、教师端角色菜单、学生端首页与错题解析、操作日志、试卷快照、阅卷“保存并批下一份”和 Nginx 反向代理验证。后端 40 个测试全部通过，接口回归 21 项全部通过。
 
 ## 技术栈
 
@@ -17,7 +17,6 @@
 
 ```
 project_01/
-├── docs/                     需求与课程文档（PDF）
 ├── exam-backend/             后端服务（Spring Boot 3 + MyBatis-Plus）
 │   ├── sql/                  schema.sql、seed-week11.sql 等脚本（手动执行）
 │   └── src/main/java/com/hxf/exambackend01/
@@ -26,22 +25,24 @@ project_01/
 │       ├── controller/       HTTP 接口层
 │       ├── service/impl/     业务逻辑层
 │       ├── mapper/           MyBatis-Plus Mapper
-│       ├── entity/           数据库实体（11 张表）
+│       ├── aspect/           操作日志 AOP 切面
+│       ├── entity/           数据库实体（13 张表）
 │       ├── dto/ vo/          请求 / 响应对象
 │       └── util/             JWT 等工具类
 ├── exam_front/               管理端（Vue 3 + Element Plus + Vite）
 ├── exam-student/             学生端（Uniapp，H5 / 小程序）
-├── deploy/                   生产配置、启动脚本与 Nginx 配置
-└── docs/实验报告-20232123148-贺雪峰/   16 份实验报告、运行截图、源码截图与图表
+└── deploy/                   生产配置、启动脚本与 Nginx 配置
 ```
 
 ## 快速开始
 
 1. **建库**
 
-   在 MySQL 客户端执行 `exam-backend/sql/schema.sql`。脚本会创建 `hxf_exam` 库、11 张表，并写入 `sys_role` 基础角色与 `admin` 账号。
+   在 MySQL 客户端执行 `exam-backend/sql/schema.sql`。脚本会创建 `hxf_exam` 库、13 张表，并写入 `sys_role` 基础角色与 `admin` 账号。
 
    > 脚本含 `DROP TABLE IF EXISTS`，**请勿**放进 `src/main/resources/`，否则 Spring Boot 启动时会自动执行并清空数据。
+
+   已有旧库请按需执行 `sql/upgrade-week14.sql`（切屏次数字段）和 `sql/upgrade-week14-gaps.sql`（操作日志、试卷快照两张表）。
 
 2. **配置本地口令**
 
@@ -75,9 +76,9 @@ project_01/
 
 ## 数据模型
 
-11 张表：`sys_user` / `sys_role` / `sys_user_role`（权限）、`question` / `question_category`（题库）、`paper` / `paper_question`（试卷）、`exam` / `exam_student`（考试）、`answer_record` / `exam_result`（答题与成绩）。
+13 张表：`sys_user` / `sys_role` / `sys_user_role`（权限）、`question` / `question_category`（题库）、`paper` / `paper_question`（试卷）、`exam` / `exam_student`（考试）、`answer_record` / `exam_result`（答题与成绩）、`operation_log`（操作日志）、`exam_paper_snapshot`（试卷快照）。
 
-已知待处理：`@TableLogic` 逻辑删除目前只覆盖 `sys_user` / `paper` / `question` 三张表，其余 8 张无 `deleted` 字段，删除策略需统一。
+已知待处理：`@TableLogic` 逻辑删除目前只覆盖 `sys_user` / `paper` / `question` 三张表，其余 10 张无 `deleted` 字段，删除策略需统一。
 
 ## 进度
 
@@ -90,8 +91,9 @@ project_01/
 - [x] 第 14 周：角色级接口鉴权、图形验证码、切屏上报与违规判定、教师/学生端收口
 - [x] 第 15 周：QuestionDict 题型字典收口、40 个后端测试、PC 端与学生端构建
 - [x] 第 16 周：外置配置、启动自检、部署脚本与 Nginx 配置
-- [ ] 后续可改进：操作日志、试卷快照、阅卷连续批改、Nginx 实机反向代理验证
+- [x] 第 16 周补完：操作日志（AOP 审计）、试卷快照、阅卷“保存并批下一份”（两份待阅卷数据连续批改验证）、Nginx 1.30.8 本机反向代理验证
+- [ ] 后续可改进：统计查询分页/聚合性能优化（G3）、操作日志导出等
 
 ## 部署
 
-生产配置、启动脚本和 Nginx 站点配置见 `deploy/`，说明见 [deploy/README.md](deploy/README.md)。本地口令配置位于 `exam-backend/config/application-local.yml`，不会被打包进 jar。
+生产配置、启动脚本和 Nginx 站点配置见 `deploy/`，说明见 [deploy/README.md](deploy/README.md)。本机已用 Nginx 1.30.8 Windows 便携版完成 `nginx -t` 与等价反向代理验证。本地口令配置位于 `exam-backend/config/application-local.yml`，不会被打包进 jar。
